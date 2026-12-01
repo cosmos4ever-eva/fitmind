@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FitMind · 真实视频验收台</title>
+  <link rel="stylesheet" href="fitmind-video-evaluation.css">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <header class="topbar">
+    <a href="fitmind-demo.html" class="brand"><span>f</span> FITMIND</a>
+    <p>真实视频验收台</p>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div>
+        <p class="eyebrow">EVIDENCE BEFORE CLAIMS</p>
+        <h1>把“看起来能用”，<em>变成可核对的结果。</em></h1>
+        <p class="lead">逐条导入 FitMind 动作报告，与人工标注对照，统计次数误差、拒绝表现和关键时间点偏差。</p>
+      </div>
+      <aside><b>隐私边界</b><span>这里只读取结构化 MotionReport JSON，不读取或保存原始训练视频。</span></aside>
+    </section>
+
+    <section class="grid">
+      <form id="case-form" class="panel">
+        <div class="panel-heading"><div><span>01 / ANNOTATE</span><h2>添加验收样本</h2></div><b id="report-state">未导入报告</b></div>
+
+        <label>视频编号或说明
+          <input id="video-label" required maxlength="80" placeholder="例如：VIDEO-001 · 侧面完整动作">
+        </label>
+
+        <label class="file-drop" for="report-file">
+          <input id="report-file" type="file" accept="application/json,.json" required>
+          <strong>选择 MotionReport JSON</strong>
+          <span>从 FitMind 复盘页点击“下载动作报告”获得</span>
+        </label>
+
+        <label>人工判定
+          <select id="expected-status">
+            <option value="ready">画面可分析，应输出动作结果</option>
+            <option value="refuse">画面不可分析，应拒绝评分</option>
+          </select>
+        </label>
+
+        <div id="ready-fields" class="field-group">
+          <label>人工标注的完整动作次数
+            <input id="ground-truth-reps" type="number" min="0" step="1" value="0">
+          </label>
+          <label>需要回看的关键时间点（秒）
+            <input id="ground-truth-moments" placeholder="例如：6.0, 12.3；没有则留空">
+          </label>
+        </div>
+
+        <label id="refusal-field" class="hidden">不可分析原因
+          <input id="refusal-reason" maxlength="120" placeholder="例如：脚踝持续被家具遮挡">
+        </label>
+
+        <p id="form-status" class="status" role="status"></p>
+        <button type="submit" class="primary">加入验收集</button>
+      </form>
+
+      <section class="panel protocol">
+        <div class="panel-heading"><div><span>02 / PROTOCOL</span><h2>当前验收标准</h2></div></div>
+        <ol>
+          <li><b>动作次数</b><span>与人工标注相差不超过1次。</span></li>
+          <li><b>关键时间点</b><span>平均偏差不超过1.5秒，数量必须一致。</span></li>
+          <li><b>拒绝评分</b><span>分别统计正确拒绝、误拒和漏拒。</span></li>
+          <li><b>Bad Case</b><span>任何未达标样本都保留具体失败原因。</span></li>
+        </ol>
+        <p>建议首轮至少准备10段：正常动作、明显偏差、遮挡或动作不完整视频均需覆盖。当前指标只验证可见动作，不验证医学或教练效果。</p>
+      </section>
+    </section>
+
+    <section class="section-heading"><div><span>03 / READOUT</span><h2>验收结果</h2></div><div class="actions"><button id="export-button" type="button">导出评测数据</button><button id="clear-button" type="button">清空本地评测</button></div></section>
+    <section id="summary-grid" class="summary-grid" aria-live="polite"></section>
+
+    <section class="panel results-panel">
+      <div class="panel-heading"><div><span>CASES</span><h2>逐条结果</h2></div><b id="case-count">0 CASES</b></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>样本</th><th>人工判定</th><th>系统结果</th><th>次数误差</th><th>时间偏差</th><th>结论</th></tr></thead>
+          <tbody id="case-table"><tr><td colspan="6" class="empty">尚无评测样本。</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel bad-case-panel">
+      <div class="panel-heading"><div><span>BAD CASES</span><h2>需要继续排查的问题</h2></div></div>
+      <div id="bad-case-list" class="bad-case-list"><p class="empty">尚无 Bad Case。</p></div>
+    </section>
+  </main>
+
+  <script type="module" src="fitmind-video-evaluation.js"></script>
+</body>
+</html>

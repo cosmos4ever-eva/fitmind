@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="FitMind 居家跟练陪练 Agent：本地视觉事件、受控提醒、跨训练记忆与策略调整。" />
+  <title>FitMind · 居家跟练陪练 Agent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="fitmind-demo.css" />
+  <link rel="stylesheet" href="fitmind-motion.css" />
+  <link rel="stylesheet" href="fitmind-workspace.css" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <header class="demo-topbar">
+    <a class="demo-brand" href="fitmind-demo.html"><span class="brand-mark">f</span><span>FITMIND</span></a>
+    <div class="demo-top-actions">
+      <span class="demo-status">本地跟练工作台</span>
+      <a href="#review-section">本次复盘</a>
+      <a href="fitmind-video-evaluation.html">真实视频验收 ↗</a>
+    </div>
+  </header>
+
+  <main class="demo-shell">
+    <section class="demo-heading motion-heading">
+      <div>
+        <p class="eyebrow">MOVE. NOTICE. REFLECT.</p>
+        <h1>每一次练习，<em>都更了解自己。</em></h1>
+        <p class="lead">回看一小段跟练，找到值得留意的变化。<br>你的感受，也是复盘的一部分。</p>
+      </div>
+      <div class="mode-note privacy-note">
+        <b>原始视频不上传</b>
+        <span>视频只在浏览器内分析。首次加载模型需要联网；记录由你确认后保存。</span>
+      </div>
+    </section>
+
+    <div class="workflow-rail" aria-label="分析进度">
+      <div class="workflow-step active" data-step="policy"><b>01</b><span>准备练习</span></div>
+      <div class="workflow-line"></div>
+      <div class="workflow-step" data-step="upload"><b>02</b><span>选择片段</span></div>
+      <div class="workflow-line"></div>
+      <div class="workflow-step" data-step="pose"><b>03</b><span>观察动作</span></div>
+      <div class="workflow-line"></div>
+      <div class="workflow-step" data-step="review"><b>04</b><span>一起复盘</span></div>
+    </div>
+
+    <section class="panel session-policy" aria-label="训练前 Agent 策略">
+      <div class="panel-top">
+        <span class="panel-label">BEFORE / AGENT SESSION POLICY</span>
+        <span id="policy-source" class="risk-badge risk-muted">DEFAULT POLICY</span>
+      </div>
+      <div class="policy-grid">
+        <div><span>本次目标</span><strong id="policy-target">20 次</strong></div>
+        <div><span>观察重点</span><strong id="policy-focus">建立个人基线</strong></div>
+        <div><span>触发条件</span><strong id="policy-trigger">连续 3 次下降</strong></div>
+        <div><span>提醒冷却</span><strong id="policy-cooldown">20 秒</strong></div>
+      </div>
+      <p id="policy-rationale" class="policy-rationale"></p>
+      <p class="prototype-disclosure">当前页面使用录制视频回放提醒策略，还不是实时摄像头陪练；这样可以先验证“何时提醒”是否合理。</p>
+    </section>
+
+    <section class="motion-grid">
+      <div class="panel motion-panel">
+        <div class="panel-top">
+          <span class="panel-label">你的跟练片段</span>
+          <span id="video-meta" class="step-caption">尚未选择视频</span>
+        </div>
+
+        <input id="video-input" class="visually-hidden" type="file" accept="video/mp4,video/webm,video/quicktime" />
+        <label id="upload-zone" class="upload-zone" for="video-input" tabindex="0" role="button">
+          <span class="upload-icon">＋</span>
+          <b>选择一段跟练视频</b>
+          <span>建议 15–30 秒，最长 60 秒；只包含一个连续动作</span>
+          <small>MP4 / WebM / MOV · 浏览器本地处理</small>
+        </label>
+
+        <div id="video-workspace" class="video-workspace hidden">
+          <div class="video-stage">
+            <video id="workout-video" playsinline controls preload="metadata"></video>
+            <canvas id="pose-canvas" aria-label="姿态关键点覆盖层"></canvas>
+            <div id="analysis-overlay" class="analysis-overlay hidden">
+              <span id="analysis-percent">0%</span>
+              <small>正在本地分析关键点</small>
+            </div>
+          </div>
+          <div class="video-actions">
+            <button id="analyze-button" class="primary-button" type="button" disabled>开始观察</button>
+            <button id="clear-button" class="ghost-button" type="button">换一个视频</button>
+            <button id="export-report-button" class="ghost-button hidden" type="button">下载动作报告</button>
+          </div>
+          <p class="camera-guide">拍摄建议：横屏、固定机位、全身入镜；身体侧面朝向镜头，髋、膝和脚踝不要被家具遮挡。</p>
+        </div>
+      </div>
+
+      <aside class="panel trace-panel motion-trace">
+        <div class="companion-heading"><span class="companion-icon" aria-hidden="true">✳</span><div><h2>一起看看这次练习</h2><p>观察有依据，调整由你决定</p></div></div>
+        <div class="observation-card" aria-live="polite"><h3 id="observation-title">先从一段短视频开始</h3><p id="observation-copy">目前支持侧卧屈膝前收、伸膝抬腿与回收动作。选择一段侧面拍摄、全身入镜的视频，我们再一起回看。</p></div>
+        <div class="question-list" aria-label="复盘快捷问题"><button type="button" data-question="evidence">这次观察到了什么？</button><button type="button" data-question="reminders">为什么会提醒我？</button><button type="button" data-question="privacy">会保存我的视频吗？</button></div>
+        <p id="question-answer" class="answer" role="status">选择一个问题，查看对应说明。</p>
+        <p class="companion-footnote">当前为规则与动作证据驱动的快捷问答，尚未接入大模型。分析的是录制片段，不是实时陪练。</p>
+        <details class="technical-details"><summary>分析详情 · <span id="trace-state" class="trace-state">等待视频</span></summary><div id="trace-list" class="trace-list"><div class="trace-empty">分析开始后，这里会显示进度及证据不足的原因。</div></div></details>
+      </aside>
+    </section>
+
+    <div id="review-section" class="section-intro"><h2>本次复盘</h2><span>把观察留给系统，把判断留给你</span></div>
+    <div id="empty-review" class="empty-review"><b>这里会留下本次练习的线索</b>完成分析后，查看动作变化与对应时间点，直接补充感受。无需导出再导入。</div>
+
+    <section id="result-panel" class="panel motion-results hidden" aria-live="polite">
+      <div class="panel-top">
+        <span class="panel-label">动作变化与回看时间点</span>
+        <span id="result-status" class="risk-badge risk-low">LOCAL RESULT</span>
+      </div>
+      <div class="metric-grid">
+        <article><span>完整动作</span><strong id="rep-count">—</strong><small>次</small></article>
+        <article><span>后段幅度保留</span><strong id="amplitude-retention">—</strong><small>相对前段个人基线</small></article>
+        <article><span>最高点膝角</span><strong id="knee-extension">—</strong><small>中位数，仅作可见动作描述</small></article>
+        <article><span>躯干最大漂移</span><strong id="torso-drift">—</strong><small>相对前段个人基线</small></article>
+      </div>
+      <section id="comparison-panel" class="workout-comparison hidden" aria-labelledby="comparison-title">
+        <div class="comparison-heading">
+          <div><span class="panel-label">与上一次已确认训练比较</span><h3 id="comparison-title">等待可比较记录</h3></div>
+          <span id="comparison-reference" class="comparison-reference"></span>
+        </div>
+        <div id="comparison-grid" class="comparison-grid"></div>
+      </section>
+      <div class="review-grid">
+        <div>
+          <h2 id="review-title">本次复盘</h2>
+          <p id="review-summary" class="review-summary"></p>
+          <div id="review-moments" class="review-moments"></div>
+        </div>
+        <aside class="result-boundary">
+          <span class="panel-label">如何理解这些观察</span>
+          <ul>
+            <li>只比较本次可见动作，不判断肌肉发力。</li>
+            <li>“高度”按你的前段稳定动作归一化，不与教练绝对高度比较。</li>
+            <li>低可见度或动作不足时，系统拒绝给分。</li>
+            <li>出现疼痛、麻木或异常不适时停止训练并咨询专业人员。</li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <section id="agent-decision-panel" class="panel agent-decision hidden" aria-live="polite">
+      <div class="panel-top">
+        <span class="panel-label">提醒回放与下次偏好</span>
+        <span class="risk-badge risk-low">EVIDENCE ONLY</span>
+      </div>
+      <div class="agent-decision-grid">
+        <div>
+          <h2 id="agent-headline">下一次训练策略</h2>
+          <p id="agent-next-action" class="review-summary"></p>
+          <div id="reminder-timeline" class="reminder-timeline"></div>
+        </div>
+        <aside class="memory-proposal">
+          <span class="panel-label">由你确认，再记住</span>
+          <p id="memory-proposal-copy">没有需要保存的长期记忆。</p>
+          <div class="memory-actions">
+            <button id="confirm-session-button" class="primary-button" type="button">确认，用于下次</button>
+            <button id="reject-session-button" class="ghost-button" type="button">本次不保存</button>
+          </div>
+          <button id="fewer-cues-button" class="text-button" type="button">提醒太多，下次少提醒</button>
+          <p id="memory-status" class="memory-status"></p>
+        </aside>
+      </div>
+      <form id="review-feedback" class="feedback-form">
+        <h3>你的感受，也值得记录</h3>
+        <label>观察符合实际吗？<select id="feedback-accuracy"><option value="unconfirmed">尚未确认</option value="accurate">基本符合</option><option value="partial">部分不准</option><option value="uncertain">无法判断</option></select></label>
+        <label>补充或纠正<textarea id="feedback-note" maxlength="2000" placeholder="例如：这一段是在调整机位，并不是动作幅度下降。"></textarea></label>
+        <label class="check-line"><input id="feedback-consent" type="checkbox">确认将这次反馈与动作报告保存在当前浏览器，不自动改变提醒偏好</label>
+        <div class="feedback-actions"><button class="primary-button" type="submit">保存本次复盘</button><button id="download-review" class="ghost-button" type="button">下载复盘记录</button></div>
+        <p id="feedback-status" class="feedback-status" role="status"></p>
+      </form>
+    </section>
+
+    <section id="history-panel" class="panel workout-history" aria-labelledby="history-title">
+      <div class="panel-top">
+        <div><span class="panel-label">已确认的结构化报告</span><h2 id="history-title">训练历史</h2></div>
+        <span id="history-count" class="risk-badge risk-muted">0 REPORTS</span>
+      </div>
+      <div id="history-list" class="history-list"><div class="trace-empty">确认一次可评分的训练后，完整 MotionReport 会保存在当前浏览器。原始视频不会保存。</div></div>
+    </section>
+  </main>
+
+  <footer class="demo-footer">
+    <span>FITMIND / 让每一次练习都有回响</span>
+    <span>本地原型 · 仅描述可见动作，不提供专业动作评分</span>
+  </footer>
+  <script type="module" src="fitmind-demo.js"></script>
+</body>
+</html>
