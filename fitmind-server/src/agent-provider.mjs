@@ -1,4 +1,5 @@
-import { validateAgentPlan } from "../../fitmind-agent.mjs";
+import { ChatOpenAI } from "@langchain/openai";
+import { createAgentGraph } from "./agent-graph.mjs";
 
 export function providerConfig(env = process.env) {
   const deepseek = !env.FITMIND_LLM_API_KEY && !!env.DEEPSEEK_API_KEY;
@@ -34,16 +35,16 @@ export async function planWithModel(input, { config = providerConfig(), fetchImp
       .map(([key, item]) => [key, { value: item.value.slice(0, 200) }])),
   };
   if (JSON.stringify(context).length > 24000) throw new TypeError("CONTEXT_TOO_LARGE");
-  const response = await fetchImpl(url, {
-    method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${config.apiKey}` },
-    body: JSON.stringify({ model: config.model, messages: [{ role: "system", content: SYSTEM },
-      { role: "user", content: JSON.stringify(context) }], response_format: { type: "json_object" }, max_tokens: 1200, temperature: 0 }),
-    signal: AbortSignal.timeout(30000),
+  const model = new ChatOpenAI({ model: config.model, apiKey: config.apiKey, temperature: 0,
+    maxTokens: 1200, maxRetries: 0, timeout: 30000, useResponsesApi: false,
+    configuration: { baseURL: config.baseUrl.replace(/\/$/u, ""), fetch: fetchImpl } });
+  const graph = createAgentGraph(async state => {
+    const response = await model.invoke([{ role: "system", content: SYSTEM }, { role: "user", content: JSON.stringify(state) }],
+      { response_format: { type: "json_object" }, signal: AbortSignal.timeout(30000) });
+    if (typeof response.content !== "string" || !response.content.trim()) throw new Error("MODEL_EMPTY_OUTPUT");
+    return JSON.parse(response.content);
   });
-  if (!response.ok) throw new Error(`MODEL_HTTP_${response.status}`);
-  const data = await response.json();
-  const content = data.choices?.[0]?.message?.content;
-  if (typeof content !== "string" || !content.trim()) throw new Error("MODEL_EMPTY_OUTPUT");
-  const plan = validateAgentPlan(JSON.parse(content), input.message);
-  return { plan, mode: "model", model: config.model };
+  const result = await graph.invoke({ input: context }, { recursionLimit: 10 });
+  return { plan: result.plan, mode: "model", model: config.model, framework: "langgraph", trace: result.trace,
+    toolResult: result.toolResult };
 }

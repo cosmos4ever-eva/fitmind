@@ -65,3 +65,7 @@ Run `npm run start:agent` to serve the app and `/api/agent/chat` at http://127.0
 The adapter binds loopback, allows same-origin requests, limits input size, and never returns upstream error bodies. It is a local development service, not an authenticated public deployment. The API key stays server-side. It sends only bounded conversation and preference context to the provider; motion reports are handled by deterministic browser tools.
 
 Browser Agent memory uses sessionStorage/localStorage and is separate from this folder's optional MCP SQLite demonstration. The model proposes a plan, the application validates it and executes allowed tools. Explicit user instructions authorize preference writes; inferred preferences require a separate user confirmation. Knowledge answers still use the existing cited, refusal-capable retrieval templates rather than unconstrained model generation.
+
+## LangChain and LangGraph runtime
+
+Install root dependencies with `npm ci` before starting the local adapter. `agent-provider.mjs` uses ChatOpenAI; `agent-graph.mjs` uses real StateGraph nodes, conditional edges and LangChain tools. The graph stages memory candidates without writes, runs bounded lexical knowledge retrieval, and delegates private report tools to the browser. The browser augments knowledge retrieval with local BGE embeddings. No LangSmith tracing is enabled by this app and no persistent graph checkpoint is configured. `cloud/build.mjs` uses esbuild to bundle the framework for the Worker runtime.

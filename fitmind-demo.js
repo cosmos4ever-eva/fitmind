@@ -8,6 +8,7 @@ import { createMotionReport } from "./fitmind-report.mjs";
 import { createReviewRecord } from "./fitmind-review.mjs";
 import { compareWithPreviousWorkout, saveConfirmedWorkout } from "./fitmind-history.mjs";
 import { answerKnowledgeQuestion } from "./fitmind-rag.mjs";
+import { answerWithEmbeddings, cancelEmbedding } from "./fitmind-embedding.mjs";
 import {
   createPostWorkoutDecision,
   createSessionPolicy,
@@ -499,15 +500,25 @@ function renderKnowledgeResult(result) {
     const title = document.createElement("b");
     title.textContent = match.title;
     const detail = document.createElement("span");
-    detail.textContent = `得分 ${match.score} · 命中：${match.matchedTerms.join("、") || "安全边界"}`;
+    detail.textContent = `得分 ${match.score.toFixed(3)}${Number.isFinite(match.semanticScore) ? ` · 语义相似度 ${match.semanticScore.toFixed(3)}` : ""} · 命中：${match.matchedTerms.join("、") || "语义或安全边界"}`;
     row.append(title, detail);
     ragTraceList.appendChild(row);
   }
   ragTrace.classList.toggle("hidden", result.retrieval.length === 0);
 }
 
-function askKnowledge(query) {
-  const result = answerKnowledgeQuestion({ query, motionReport: lastMotionReport });
+let ragRequestId = 0;
+document.querySelector("#embedding-cancel").addEventListener("click", cancelEmbedding);
+async function askKnowledge(query) {
+  const requestId = ++ragRequestId;
+  const report = lastMotionReport;
+  const result = await answerWithEmbeddings({ query, motionReport: report, onProgress: text => {
+    if (requestId === ragRequestId) { document.querySelector("#embedding-status").textContent = text; document.querySelector("#embedding-cancel").hidden = false; }
+  } });
+  if (requestId !== ragRequestId) return;
+  document.querySelector("#embedding-cancel").hidden = true;
+  if (report?.workoutId !== lastMotionReport?.workoutId) { document.querySelector("#embedding-status").textContent = "报告已变化，请重新提问。"; return; }
+  document.querySelector("#embedding-status").textContent = result.fallbackReason || (result.retrievalMode === "hybrid-local-embedding" ? "已使用本地 Embedding＋词项混合检索。相似度不是正确率。" : "已先检查安全与报告证据边界，本次无需运行语义模型。");
   renderKnowledgeResult(result);
   document.querySelector("#rag-result").scrollIntoView({ behavior: "smooth", block: "nearest" });
 }

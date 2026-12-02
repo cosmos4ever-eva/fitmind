@@ -1,5 +1,6 @@
 import { activeSession, newAgentSession, localAgentPlan, applyAgentTurn, decideCandidate, recordAgentBehavior } from "./fitmind-agent.mjs";
 import { answerKnowledgeQuestion } from "./fitmind-rag.mjs";
+import { answerWithEmbeddings } from "./fitmind-embedding.mjs";
 import { compareWithPreviousWorkout } from "./fitmind-history.mjs";
 import { resolveRepCount } from "./fitmind-memory.mjs";
 import { createReflection, captureReflection } from "./fitmind-reflection.mjs";
@@ -70,7 +71,7 @@ export function initAgentChat({ getMemory, setMemory, getReport, getHistory, get
       onChange(); render();
     } catch (error) { $("agent-status").textContent = error.message; }
   }
-  function toolAnswer(intent, message) {
+  async function toolAnswer(intent, message) {
     if (/记得|记住了什么|刚才.*(?:说了什么|要求|安排)|今天.*安排|本次.*要求/u.test(message)) {
       const temporary = Object.entries(session.temporary).map(([key, item]) => key === "time-budget" ? `${item.value} 分钟` : item.value);
       return `本次要求：${temporary.join("；") || "尚未记录"}。长期偏好：${getMemory().map(item => item.value).join("；") || "尚未记录"}。`;
@@ -92,8 +93,11 @@ export function initAgentChat({ getMemory, setMemory, getReport, getHistory, get
     }
     if (intent === "knowledge") {
       lastTrace.push({ tool: "retrieve_knowledge" });
-      const result = answerKnowledgeQuestion({ query: message, motionReport: report });
-      return result.answer + (result.citations?.length ? "\n" + result.citations.map(c => `[${c.index}] ${c.title}：${c.url}`).join("\n") : "");
+      const result = await answerWithEmbeddings({ query: message, motionReport: report, onProgress: text => { $("agent-status").textContent = text; } });
+      if (getReport()?.workoutId !== report?.workoutId) return "训练报告已经变化，请重新提问，我会使用当前报告。";
+      lastTrace.push({ tool: "local_knowledge_retrieval", mode: result.retrievalMode, model: result.embeddingModel,
+        sources: result.retrieval.map(hit => ({ sourceId: hit.sourceId, semanticScore: hit.semanticScore, lexicalScore: hit.lexicalScore })) });
+      return (result.fallbackReason ? result.fallbackReason + "\n" : "") + result.answer + (result.citations?.length ? "\n" + result.citations.map(c => `[${c.index}] ${c.title}：${c.url}`).join("\n") : "");
     }
     return "";
   }
@@ -115,8 +119,9 @@ export function initAgentChat({ getMemory, setMemory, getReport, getHistory, get
             body: JSON.stringify({ message, turns: session.turns, memory: getMemory(), session: session.temporary }), signal: AbortSignal.timeout(35000) });
           if (!response.ok) throw new Error(response.status === 429 ? "请求较频繁，请稍后再试" : "模型服务暂不可用");
           const data = await response.json(); plan = data.plan;
-          mode = `模型已调用：${data.model}`;
+          mode = `模型已调用：${data.model}${data.framework === "langgraph" ? " · LangGraph" : ""}`;
           lastTrace.push({ tool: "model_plan", model: data.model });
+          if (Array.isArray(data.trace)) lastTrace.push(...data.trace);
         } catch (error) {
           mode = `${error.message === "请求较频繁，请稍后再试" ? error.message : "模型调用失败"}：本轮已降级为本地有限识别`;
           lastTrace.push({ tool: "fallback", reason: "model-unavailable" });
@@ -133,8 +138,8 @@ export function initAgentChat({ getMemory, setMemory, getReport, getHistory, get
       if (captured) { session.reflection.saved = false;
         session.pending = session.pending.map(item => item.evidence === message ? { ...item, workoutId: session.reflection.workoutId } : item);
         lastTrace.push({ tool: "record_session_reflection", workoutId: session.reflection.workoutId, source: "user-self-report" }); }
-      const answer = /疼|痛|受伤|诊断|治疗/u.test(message) ? toolAnswer("knowledge", message)
-        : captured ? "了解，这是你对这次训练的补充，不是画面能够确定的原因。已放入本次会话；如希望下次参考，请点击保存反馈。长期偏好仍单独确认。" : toolAnswer(result.intent, message)
+      const answer = /疼|痛|受伤|诊断|治疗/u.test(message) ? await toolAnswer("knowledge", message)
+        : captured ? "了解，这是你对这次训练的补充，不是画面能够确定的原因。已放入本次会话；如希望下次参考，请点击保存反馈。长期偏好仍单独确认。" : await toolAnswer(result.intent, message)
           || (session.reflection?.state === "awaiting" && !result.notices.length ? "这句话是在解释刚才那段动作吗？可以补充它与片段的关系；确认前不会写入训练反馈。" : "");
       const safeChat = result.intent === "chat" && !/[\d]|记住|保存|删除|诊断|治疗|保证|肌肉|瘦|减脂/u.test(result.reply) ? result.reply : "";
       append([...result.notices, answer || (result.notices.length ? "" : safeChat || "你可以告诉我本次要求、长期提醒偏好，或询问这次报告与历史变化。")].filter(Boolean).join("\n"));

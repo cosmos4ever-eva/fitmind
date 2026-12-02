@@ -142,3 +142,23 @@ API 仅允许本站与个人 GitHub Pages 的浏览器来源，限制请求体�
 事件记录键为 `fitmind.confirmed-reflections.v1`，最多20条，按用户、动作及workoutId绑定。反馈与报告是两次本地写入，部分写入失败明确提示可重试。跨站点/设备仍不共享记忆。这是录制视频的复盘闭环，尚不是实时陪练或训练效果验证。
 
 自动化场景评测：`node --test tests/fitmind-reflection*.test.mjs`，涵盖证据引用、拒答、临时状态、偏好确认、遗忘、跨训练隔离、反馈纠正、保存事件流程和语义回答来源。
+
+## LangChain / LangGraph 与本地 Embedding
+
+云端使用 `@langchain/openai` 的 ChatOpenAI 调用兼容接口，`@langchain/core` 定义受限工具，`@langchain/langgraph` 的 StateGraph 执行：读取记忆 → 模型规划 → 原话证据校验 → 知识检索／记忆候选／浏览器报告工具路由 → 输出校验。对话展开项展示实际节点轨迹。图状态只在一次请求内存在；长期记忆仍由浏览器与用户确认控制，没有新增跨设备存储或服务端 checkpointer。
+
+浏览器通过 Transformers.js 3.8.1、ONNX/WASM 在独立 Web Worker 中运行 `Xenova/bge-small-zh-v1.5` 的 q8 权重，使用 CLS pooling、归一化512维向量与余弦相似度。约24MB权重按需下载，另需推理运行库；浏览器缓存模型，并按模型/知识内容版本缓存公共知识向量。用户查询向量不持久保存。知识库仍为小型本地语料，直接计算向量相似度，没有部署独立向量数据库。
+
+知识工具由图路由：云端提供保守词项检索和安全边界检查，浏览器执行本地语义与词项混合检索，并使用受控模板、固定来源生成引用。报告仍在浏览器读取，不发送视频或关键点。Embedding 不直接决定医疗或缺失报告问题的回答；这些情况先拒答。模型下载/推理失败、取消或超时都会明确降级为词项检索。默认语义候选门槛为0.55，不是概率或准确率。
+
+```powershell
+npm ci
+npm test
+npm run build
+# 可选的真实Embedding开发评测，首次运行需要下载权重
+node scripts/evaluate-embedding.mjs
+```
+
+87项单元/集成测试通过；真实模型9条开发题中，词项基线8/9、混合检索9/9。评测覆盖中文近义表达、引用、题外拒答、医疗拒答和缺失报告边界；这是已知开发题，不是独立准确率。Node ONNX推理与浏览器WASM运行环境不同，浏览器实际下载仍取决于网络与设备。
+
+参考实现依据：[LangGraph Graph API](https://docs.langchain.com/oss/javascript/langgraph/graph-api)、[BGE模型与CLS用法](https://huggingface.co/BAAI/bge-small-zh-v1.5)、[Transformers.js ONNX模型](https://huggingface.co/Xenova/bge-small-zh-v1.5)。

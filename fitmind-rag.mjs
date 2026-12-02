@@ -174,7 +174,7 @@ function answerPersonal(motionReport, matches) {
   };
 }
 
-export function answerKnowledgeQuestion({ query, motionReport = null } = {}) {
+export function knowledgeBoundary({ query, motionReport = null } = {}) {
   const cleanQuery = String(query ?? "").trim();
   if (!cleanQuery) return refused("empty-query", "请先输入一个与当前支持动作、训练进阶或运动安全有关的问题。");
 
@@ -197,8 +197,21 @@ export function answerKnowledgeQuestion({ query, motionReport = null } = {}) {
     return refused("unscoreable-motion-evidence", `本次 MotionReport 已拒绝评分：${reason}。请先调整机位或片段，再询问个性化建议。`);
   }
 
-  const retrievalQuery = personal ? buildPersonalQuery(cleanQuery, motionReport) : cleanQuery;
-  const matches = retrieveKnowledge(retrievalQuery);
+  return null;
+}
+
+export function knowledgeRetrievalQuery(query, motionReport) {
+  return hasAny(query, personalTerms) && motionReport?.status === "ready" ? buildPersonalQuery(query, motionReport) : query;
+}
+
+export function answerKnowledgeQuestion({ query, motionReport = null, matches: suppliedMatches } = {}) {
+  const boundary = knowledgeBoundary({ query, motionReport });
+  if (boundary) return boundary;
+  const cleanQuery = String(query).trim();
+  const personal = hasAny(cleanQuery, personalTerms);
+  const matches = suppliedMatches ? suppliedMatches.filter(item => sourceById(item.sourceId) && Number.isFinite(item.score))
+    .map(item => ({ ...item, title: sourceById(item.sourceId).title, matchedTerms: Array.isArray(item.matchedTerms) ? item.matchedTerms : [] }))
+    : retrieveKnowledge(knowledgeRetrievalQuery(cleanQuery, motionReport));
   if (!matches.length || matches[0].score < 2) {
     return refused(
       "insufficient-retrieval",

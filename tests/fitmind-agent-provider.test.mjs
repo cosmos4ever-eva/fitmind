@@ -7,11 +7,11 @@ test("compatible provider sends JSON request and validates returned memory scope
   const config = { apiKey: "test-secret", baseUrl: "https://example.test/v1", model: "test-model" };
   const result = await planWithModel({ message: "今天少提醒" }, { config, fetchImpl: async (url, options) => {
     assert.equal(String(url), "https://example.test/v1/chat/completions");
-    assert.equal(options.headers.Authorization, "Bearer test-secret");
+    assert.equal(new Headers(options.headers).get("Authorization"), "Bearer test-secret");
     assert.equal(JSON.parse(options.body).response_format.type, "json_object");
-    return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ intent: "memory", reply: "", memories: [
+    return Response.json({ choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: JSON.stringify({ intent: "memory", reply: "", memories: [
       { category: "reminder-preference", value: "更少提醒", scope: "long_term", evidence: "今天少提醒" },
-    ] }) } }] }) };
+    ] }) } }] });
   } });
   assert.equal(result.plan.memories[0].scope, "session");
   assert.ok(!JSON.stringify(result).includes("test-secret"));

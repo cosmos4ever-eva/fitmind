@@ -16,7 +16,7 @@ export async function cloudFetch(request, env, assets = {}, planner = planWithMo
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "600" } });
     const config = providerConfig(env);
     if (url.pathname === "/api/agent/status" && request.method === "GET") return json(200, {
-      configured: !!(config.apiKey && config.baseUrl && config.model), model: config.model, deployment: "cloud" });
+      configured: !!(config.apiKey && config.baseUrl && config.model), model: config.model, deployment: "cloud", framework: "langgraph" });
     if (url.pathname !== "/api/agent/chat" || request.method !== "POST") return json(404, { error: "NOT_FOUND" });
     if (!request.headers.get("Content-Type")?.startsWith("application/json")) return json(415, { error: "JSON_REQUIRED" });
     // Best-effort demo limits per Worker isolate, not a durable account quota.
