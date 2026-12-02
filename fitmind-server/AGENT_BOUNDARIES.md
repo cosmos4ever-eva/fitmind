@@ -32,3 +32,9 @@ Agent proposes → UI displays source and reason → user confirms → app-only 
 ```
 
 The MCP server intentionally exposes only the proposal step. Approval-token issuance and confirmation remain outside the Agent's tool surface.
+
+## Browser conversation authority
+
+The HTTP planner is distinct from the optional MCP adapter. It returns an intent and memory candidates; it has no persistence tools. The browser applies explicit user directives (for example, “以后少打断我”) and reports the write. Inferred preferences require user confirmation. Only current-message evidence can create a candidate; historical turns cannot authorize restoring deleted preferences.
+
+Session requirements override matching long-term preferences until session end or 30 minutes of inactivity. Session turns, temporary requirements and unconfirmed candidates expire together. Long-term browser memory retains source, reason and update time and can be deleted by conversation or UI. Repeated reminder dismissal may propose a preference, never silently persist it. The model cannot choose numeric reminder thresholds; deterministic policy code interprets supported preferences.

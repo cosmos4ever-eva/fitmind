@@ -1,3 +1,5 @@
+import { initAgentChat, readAgentSession } from "./fitmind-chat-ui.mjs";
+import { effectiveAgentMemory } from "./fitmind-agent.mjs";
 import { saveMemory, resolveRepCount } from "./fitmind-memory.mjs";
 import { analyzeWorkout } from "./fitmind-motion.mjs";
 import { analyzeLocalVideo } from "./fitmind-pose.mjs";
@@ -69,6 +71,7 @@ let lastAnalysis = null;
 let lastDecision = null;
 let lastReminders = [];
 let lastComparison = null;
+let agentChat = null;
 let correctionEvents = [];
 
 function updateObservation(title, copy) {
@@ -128,18 +131,20 @@ function writeLocalList(key, value) {
 function currentSessionPolicy() {
   return createSessionPolicy({
     recentReports: readLocalList(HISTORY_KEY),
-    confirmedMemory: readLocalList(MEMORY_KEY),
+    confirmedMemory: effectiveAgentMemory(readLocalList(MEMORY_KEY), readAgentSession()),
     confirmedReviews: readLocalList("fitmind.confirmed-reviews.v1"),
   });
 }
 
 function renderSessionPolicy() {
   const policy = currentSessionPolicy();
+  const temporary = readAgentSession().temporary;
   document.querySelector("#policy-target").textContent = `${policy.targetRepCount} 次`;
-  document.querySelector("#policy-focus").textContent = policy.focus;
+  document.querySelector("#policy-focus").textContent = policy.focus + (temporary["time-budget"] ? ` · 本次 ${temporary["time-budget"].value} 分钟` : "");
   document.querySelector("#policy-trigger").textContent = `连续 ${policy.consecutiveDeviations} 次下降`;
   document.querySelector("#policy-cooldown").textContent = `${Math.round(policy.cooldownMs / 1000)} 秒`;
   document.querySelector("#policy-rationale").textContent = policy.rationale + (policy.source === "confirmed-history" ? (policy.countSource === "user-confirmed" ? ` 次数采用用户确认值；原始预测为 ${policy.originalRepCount} 次。` : " 次数采用原始模型预测，尚无次数纠正。") : "");
+  if (Object.keys(temporary).length) document.querySelector("#policy-rationale").textContent += " 本次临时要求优先，结束会话后恢复长期偏好。";
   document.querySelector("#policy-source").textContent = policy.source === "confirmed-history"
     ? "CONFIRMED HISTORY"
     : "DEFAULT POLICY";
@@ -303,6 +308,9 @@ function renderAgentDecision(decision, reminderResult) {
         const item = document.createElement("div");
         item.className = "reminder-event";
         item.innerHTML = `<b>第 ${reminder.repNumber} 次 · ${formatTime(reminder.timestampMs)}</b><span>连续偏差后触发：${reminder.cueText}</span><button type="button" data-speak="${reminder.cueText}">试听</button>`;
+        const dismiss = document.createElement("button"); dismiss.type = "button"; dismiss.textContent = "这条不用提醒";
+        dismiss.addEventListener("click", () => { dismiss.disabled = true; dismiss.textContent = "已反馈"; agentChat?.behavior("dismiss-reminder"); });
+        item.append(dismiss);
         reminderTimeline.appendChild(item);
       }
     } else {
@@ -803,27 +811,26 @@ function renderMemoryManager() {
     const text = document.createElement("p");
     text.textContent = `${memory.category === "reminder-preference" ? "提醒偏好" : "训练重点"}：${memory.value}`;
     const provenance = document.createElement("small");
-    provenance.textContent = `来源：${memory.source === "agent-proposal-confirmed" ? "系统提出，用户确认" : memory.source === "user" ? "用户设置" : "旧版已确认记忆（来源未记录）"}；更新：${memory.updatedAt ? formatLocalDate(memory.updatedAt) : "未记录"}。${memory.reason || ""}`;
+    provenance.textContent = `来源：${memory.source === "agent-proposal-confirmed" ? "系统提出，用户确认" : memory.source === "explicit-user-directive" ? "对话中的明确长期指令" : memory.source === "agent-inference-confirmed" ? "Agent提取，用户确认" : memory.source === "user" ? "用户设置" : "旧版已确认记忆（来源未记录）"}；更新：${memory.updatedAt ? formatLocalDate(memory.updatedAt) : "未记录"}。${memory.reason || ""}`;
     const edit = document.createElement("button"); edit.type = "button"; edit.textContent = "修改";
-    edit.addEventListener("click", () => { document.querySelector("#memory-category").value = memory.category; document.querySelector("#memory-value").value = memory.value; document.querySelector("#memory-value").focus(); });
+    edit.textContent = "告诉 Agent 更正";
+    edit.addEventListener("click", () => agentChat?.focus(memory.category === "reminder-preference" ? "以后请恢复默认提醒" : "以后训练重点改为"));
     const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "删除";
     remove.addEventListener("click", () => {
       const saved = writeLocalList(MEMORY_KEY, readLocalList(MEMORY_KEY).filter(item => item.category !== memory.category));
       document.querySelector("#memory-manager-status").textContent = saved ? "记忆已删除，下次策略已更新；训练报告不受影响。" : "浏览器阻止了删除，请重试。";
+      if (saved) agentChat?.forget(memory.category);
       renderMemoryManager(); renderSessionPolicy();
     });
     row.append(text, provenance, edit, remove); list.append(row);
   }
 }
-document.querySelector("#memory-form").addEventListener("submit", event => {
-  event.preventDefault();
-  const status = document.querySelector("#memory-manager-status");
-  try {
-    const memories = saveMemory(readLocalList(MEMORY_KEY), { category: document.querySelector("#memory-category").value,
-      value: document.querySelector("#memory-value").value, source: "user", reason: "用户在记忆管理中确认" });
-    const saved = writeLocalList(MEMORY_KEY, memories);
-    status.textContent = saved ? "记忆已保存，下次策略已更新。" : "浏览器阻止了保存，请重试。";
-    renderMemoryManager(); renderSessionPolicy();
-  } catch (error) { status.textContent = error.message; }
-});
 renderMemoryManager();
+agentChat = initAgentChat({
+  getMemory: () => readLocalList(MEMORY_KEY),
+  setMemory: memories => writeLocalList(MEMORY_KEY, memories),
+  getReport: () => lastMotionReport,
+  getHistory: () => readLocalList(HISTORY_KEY),
+  getReviews: () => readLocalList("fitmind.confirmed-reviews.v1"),
+  onChange: () => { renderMemoryManager(); renderSessionPolicy(); },
+});

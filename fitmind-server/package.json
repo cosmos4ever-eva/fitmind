@@ -7,7 +7,8 @@
     "start:mcp": "node src/mcp-server.mjs",
     "demo": "node src/demo.mjs",
     "import:report": "node src/import-report.mjs",
-    "memory:confirm": "node src/confirm-memory.mjs"
+    "memory:confirm": "node src/confirm-memory.mjs",
+    "start:agent": "node src/agent-http.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",

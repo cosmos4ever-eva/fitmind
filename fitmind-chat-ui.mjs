@@ -1,0 +1,145 @@
+import { activeSession, newAgentSession, localAgentPlan, applyAgentTurn, decideCandidate, recordAgentBehavior } from "./fitmind-agent.mjs";
+import { answerKnowledgeQuestion } from "./fitmind-rag.mjs";
+import { compareWithPreviousWorkout } from "./fitmind-history.mjs";
+import { resolveRepCount } from "./fitmind-memory.mjs";
+
+const SESSION_KEY = "fitmind.agent-session.v1";
+export function readAgentSession() {
+  try { return activeSession(JSON.parse(sessionStorage.getItem(SESSION_KEY))); }
+  catch { return newAgentSession(); }
+}
+function saveSession(session) {
+  try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); return true; } catch { return false; }
+}
+
+export function initAgentChat({ getMemory, setMemory, getReport, getHistory, getReviews, onChange }) {
+  const $ = id => document.getElementById(id);
+  let configured = false, busy = false, lastTrace = [], mode = "本地模式：有限的偏好识别，未调用大模型";
+  let session = readAgentSession();
+  const append = text => {
+    session.turns = [...session.turns, { role: "assistant", content: text }].slice(-16);
+    saveSession(session);
+  };
+  function render() {
+    const expired = session.expiresAt <= Date.now();
+    session = activeSession(session);
+    if (expired) { saveSession(session); onChange(); }
+    $("agent-mode").textContent = mode;
+    $("agent-turns").replaceChildren();
+    for (const turn of session.turns) {
+      const item = document.createElement("p"); item.className = `agent-turn ${turn.role}`;
+      item.textContent = `${turn.role === "user" ? "你" : "FitMind"}：${turn.content}`;
+      $("agent-turns").append(item);
+    }
+    const entries = Object.entries(session.temporary).map(([category, item]) => category === "time-budget" ? `${item.value} 分钟` : item.value);
+    $("agent-short-memory").textContent = entries.length ? `本次暂记：${entries.join("；")}。结束会话或闲置30分钟后清除。` : "本次没有临时要求。短期记忆不会自动变成长期偏好。";
+    $("agent-pending").replaceChildren();
+    for (const candidate of session.pending) {
+      const box = document.createElement("div"); box.className = "agent-candidate";
+      const text = document.createElement("p"); text.textContent = `以后也按“${candidate.value}”处理吗？依据：${candidate.evidence}`; box.append(text);
+      for (const [label, accept] of [["是，记住", true], ["不用记住", false]]) {
+        const button = document.createElement("button"); button.type = "button"; button.textContent = label; button.disabled = busy;
+        button.addEventListener("click", () => confirm(candidate.category, accept)); box.append(button);
+      }
+      $("agent-pending").append(box);
+    }
+    $("agent-trace").textContent = lastTrace.map(item => JSON.stringify(item)).join("\n") || "发送消息后显示读取记忆、工具调用与记忆去向。";
+    $("agent-send").disabled = busy; $("agent-new-session").disabled = busy;
+  }
+  function confirm(category, accept) {
+    try {
+      const result = decideCandidate({ session, memories: getMemory(), category, accept });
+      if (accept && !setMemory(result.memories)) throw new Error("浏览器阻止了保存，长期记忆尚未更新。");
+      session = result.session;
+      append(accept ? "已记住这项偏好，之后会按它调整；你可以随时让我忘记。" : "好的，这项推测不会写入长期记忆。");
+      lastTrace = [{ tool: "confirm_memory", accepted: accept, category }];
+      onChange(); render();
+    } catch (error) { $("agent-status").textContent = error.message; }
+  }
+  function toolAnswer(intent, message) {
+    if (/刚才|记得|记住了什么|今天.*安排|本次.*要求/u.test(message)) {
+      const temporary = Object.entries(session.temporary).map(([key, item]) => key === "time-budget" ? `${item.value} 分钟` : item.value);
+      return `本次要求：${temporary.join("；") || "尚未记录"}。长期偏好：${getMemory().map(item => item.value).join("；") || "尚未记录"}。`;
+    }
+    const report = getReport();
+    if (/疼|痛|受伤|诊断|治疗/u.test(message)) intent = "knowledge";
+    if (intent === "review") {
+      lastTrace.push({ tool: "read_workout", workoutId: report?.workoutId ?? null });
+      if (!report || report.status !== "ready") return "当前没有可用于复盘的有效报告，请先分析一段视频；我不会补写次数或动作表现。";
+      const count = resolveRepCount(report, getReviews());
+      return `本次记录 ${count.value} 次（${count.source === "user-confirmed" ? "用户确认" : "模型预测"}；原始预测 ${count.original} 次）。次数不代表动作质量合格，可在报告中回看并纠正。`;
+    }
+    if (intent === "compare") {
+      lastTrace.push({ tool: "compare_workouts" });
+      const comparison = compareWithPreviousWorkout(report, getHistory(), getReviews());
+      if (comparison.status !== "comparable") return `${comparison.reason}，目前无法进行可靠的跨次比较。`;
+      const change = comparison.changes.repCount;
+      return `次数从上次 ${change.previous} 次变为本次 ${change.current} 次。上次来源：${change.previousSource === "user-confirmed" ? "用户确认" : "模型预测"}；本次来源：${change.currentSource === "user-confirmed" ? "用户确认" : "模型预测"}。${comparison.versionNote}次数更多不自动代表表现更好。`;
+    }
+    if (intent === "knowledge") {
+      lastTrace.push({ tool: "retrieve_knowledge" });
+      const result = answerKnowledgeQuestion({ query: message, motionReport: report });
+      return result.answer + (result.citations?.length ? "\n" + result.citations.map(c => `[${c.index}] ${c.title}：${c.url}`).join("\n") : "");
+    }
+    return "";
+  }
+  $("agent-form").addEventListener("submit", async event => {
+    event.preventDefault(); if (busy) return;
+    const message = $("agent-input").value.trim(); if (!message) return;
+    session = activeSession(session);
+    if (session.pending.length === 1 && /^(是的?|好|好的|记住|不用|不用记住|不要)$/u.test(message)) {
+      confirm(session.pending[0].category, !/不用|不要/u.test(message)); $("agent-input").value = ""; return;
+    }
+    busy = true; $("agent-status").textContent = "正在理解并读取相关记忆…"; render();
+    let plan = localAgentPlan(message);
+    lastTrace = [{ tool: "read_memory", longTerm: getMemory().length, sessionTurns: session.turns.length }];
+    try {
+      if (configured && $("agent-use-model").checked) {
+        try {
+          const response = await fetch("./api/agent/chat", { method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message, turns: session.turns, memory: getMemory(), session: session.temporary }), signal: AbortSignal.timeout(35000) });
+          if (!response.ok) throw new Error("模型服务暂不可用");
+          const data = await response.json(); plan = data.plan;
+          mode = `模型已调用：${data.model}`;
+          lastTrace.push({ tool: "model_plan", model: data.model });
+        } catch {
+          mode = "模型调用失败：本轮已降级为本地有限识别";
+          lastTrace.push({ tool: "fallback", reason: "model-unavailable" });
+        }
+      } else mode = "本地模式：有限的偏好识别，未调用大模型";
+      let result;
+      try { result = applyAgentTurn({ session, memories: getMemory(), message, plan }); }
+      catch { result = applyAgentTurn({ session, memories: getMemory(), message, plan: localAgentPlan(message) }); mode = "模型输出不合规范：本轮使用本地有限识别"; }
+      session = result.session; lastTrace.push(...result.trace);
+      if (!setMemory(result.memories)) throw new Error("浏览器阻止了长期记忆保存；本轮不能确认已记住偏好。");
+      const answer = toolAnswer(result.intent, message);
+      const safeChat = result.intent === "chat" && !/[\d]|记住|保存|删除|诊断|治疗|保证|肌肉|瘦|减脂/u.test(result.reply) ? result.reply : "";
+      append([...result.notices, answer || (result.notices.length ? "" : safeChat || "你可以告诉我本次要求、长期提醒偏好，或询问这次报告与历史变化。")].filter(Boolean).join("\n"));
+      if (!saveSession(session)) $("agent-status").textContent = "短期存储被浏览器阻止，本次对话关闭后将丢失。";
+      else $("agent-status").textContent = "已完成。视频与关键点没有发送给模型。";
+      $("agent-input").value = ""; onChange();
+    } catch (error) { $("agent-status").textContent = error.message; }
+    finally { busy = false; render(); }
+  });
+  $("agent-new-session").addEventListener("click", () => {
+    session = newAgentSession(); saveSession(session); lastTrace = [];
+    $("agent-status").textContent = "本次对话、临时要求与待确认推测已清除，长期偏好保留。"; onChange(); render();
+  });
+  document.querySelectorAll("[data-agent-example]").forEach(button => button.addEventListener("click", () => {
+    $("agent-input").value = button.dataset.agentExample; $("agent-input").focus();
+  }));
+  fetch("./api/agent/status", { signal: AbortSignal.timeout(4000) }).then(response => response.ok ? response.json() : {})
+    .then(status => { configured = !!status.configured; $("agent-use-model").disabled = !configured;
+      mode = configured ? `模型服务已连接：${status.model}` : "本地模式：此页面未连接模型服务"; render(); })
+    .catch(() => { $("agent-use-model").disabled = true; mode = "本地模式：此页面未连接模型服务"; render(); });
+  setInterval(() => { if (!busy && session.expiresAt <= Date.now()) render(); }, 30000);
+  render();
+  return {
+    behavior(kind) { session = recordAgentBehavior(session, kind); saveSession(session); render(); },
+    forget(category) {
+      session = activeSession(session); delete session.temporary[category];
+      session.pending = session.pending.filter(item => item.category !== category); saveSession(session); render();
+    },
+    focus(message) { $("agent-input").value = message; $("agent-input").focus(); $("agent-form").scrollIntoView({ block: "center" }); },
+  };
+}

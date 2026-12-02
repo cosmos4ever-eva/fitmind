@@ -57,3 +57,11 @@ Example host configuration:
 The model may read reports and confirmed memory, call deterministic comparison, explain evidence, and propose memory. It cannot modify motion metrics, interpret refused reports as scores, confirm its own memory proposal, access raw video, diagnose injury, infer muscle activation, or promise body-composition outcomes.
 
 `coach-boundary.mjs` validates model-shaped output after generation. In a later LLM integration, invalid output must fail closed and be replaced with a safe refusal, never shown as unchecked advice.
+
+## Conversational HTTP adapter
+
+Run `npm run start:agent` to serve the app and `/api/agent/chat` at http://127.0.0.1:8787. Configure FITMIND_LLM_API_KEY, FITMIND_LLM_BASE_URL and FITMIND_LLM_MODEL as process environment variables. `.env.example` is documentation only, not auto-loaded. With DEEPSEEK_API_KEY alone, the default provider is DeepSeek (deepseek-flash). JSON mode follows https://api-docs.deepseek.com/guides/json_mode/ .
+
+The adapter binds loopback, allows same-origin requests, limits input size, and never returns upstream error bodies. It is a local development service, not an authenticated public deployment. The API key stays server-side. It sends only bounded conversation and preference context to the provider; motion reports are handled by deterministic browser tools.
+
+Browser Agent memory uses sessionStorage/localStorage and is separate from this folder's optional MCP SQLite demonstration. The model proposes a plan, the application validates it and executes allowed tools. Explicit user instructions authorize preference writes; inferred preferences require a separate user confirmation. Knowledge answers still use the existing cited, refusal-capable retrieval templates rather than unconstrained model generation.

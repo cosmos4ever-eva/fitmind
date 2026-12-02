@@ -185,15 +185,33 @@
 
     <section id="saved-reviews" class="panel hidden" aria-live="polite" aria-label="已保存的复盘纠正"></section>
 
-    <section id="memory-manager" class="panel" aria-labelledby="memory-title">
-      <h2 id="memory-title">我的记忆</h2>
-      <p>只保存在当前浏览器。这里管理提醒偏好和训练重点；训练报告与次数纠正在各自记录中保留。</p>
-      <form id="memory-form" class="feedback-form">
-        <label>记忆类型<select id="memory-category"><option value="reminder-preference">提醒偏好</option><option value="training-focus">训练重点</option></select></label>
-        <label>记忆内容<textarea id="memory-value" maxlength="200" required placeholder="例如：少提醒，或优先保持后半段动作幅度"></textarea></label>
-        <p>提醒偏好包含“少提醒”“更少”或“少打断”时启用更少提醒；其他描述仅保存，使用默认提醒频率。训练重点会显示在下次观察重点中。</p>
-        <button type="submit" class="primary-button">确认保存记忆</button>
+    <section id="agent-chat" class="panel" aria-labelledby="agent-chat-title">
+      <h2 id="agent-chat-title">和 FitMind 聊聊</h2>
+      <p id="agent-mode" role="status">正在检测模型服务…</p>
+      <p>告诉我今天的安排或你的偏好。我会区分本次要求与长期习惯；推测出的偏好会先问你。</p>
+      <label><input id="agent-use-model" type="checkbox" checked> 使用已连接的模型理解对话（仅发送消息、近期对话和偏好，不发送视频与关键点）</label>
+      <p class="agent-local-note">公开演示未托管模型密钥。本机启动 Agent 服务后，可在 <a href="http://127.0.0.1:8787/fitmind-demo.html#agent-chat" target="_blank" rel="noopener">本机 Agent 页面</a> 使用真实模型；未连接时会明确降级。</p>
+      <div class="feedback-actions">
+        <button type="button" data-agent-example="今天只练十分钟，少打断我">今天十分钟</button>
+        <button type="button" data-agent-example="以后少打断我">以后少打断</button>
+        <button type="button" data-agent-example="提醒太多了">提醒太多了</button>
+        <button type="button" data-agent-example="这次和上次有什么不同？">和上次比较</button>
+      </div>
+      <div id="agent-turns" aria-live="polite"></div>
+      <form id="agent-form" class="feedback-form">
+        <label for="agent-input">你的消息</label>
+        <textarea id="agent-input" maxlength="2000" required placeholder="例如：今天只练十分钟；以后提醒少一点。"></textarea>
+        <div class="feedback-actions"><button id="agent-send" type="submit" class="primary-button">发送</button><button id="agent-new-session" type="button" class="ghost-button">结束本次会话</button></div>
       </form>
+      <p id="agent-status" role="status"></p>
+      <p id="agent-short-memory"></p>
+      <div id="agent-pending"></div>
+      <details><summary>本轮使用了哪些工具与记忆</summary><pre id="agent-trace"></pre></details>
+    </section>
+
+    <section id="memory-manager" class="panel" aria-labelledby="memory-title">
+      <h2 id="memory-title">Agent 记住了什么</h2>
+      <p>长期偏好来自你的明确指令或对 Agent 推测的确认。你可以自然地纠正，也可以随时删除；本次临时要求在上方单独显示。</p>
       <div id="memory-list"></div>
       <p id="memory-manager-status" role="status"></p>
     </section>
