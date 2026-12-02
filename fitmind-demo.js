@@ -1,6 +1,7 @@
 import { analyzeWorkout } from "./fitmind-motion.mjs";
 import { analyzeLocalVideo } from "./fitmind-pose.mjs";
 import { createMotionReport } from "./fitmind-report.mjs";
+import { createReviewRecord } from "./fitmind-review.mjs";
 import { compareWithPreviousWorkout, saveConfirmedWorkout } from "./fitmind-history.mjs";
 import { answerKnowledgeQuestion } from "./fitmind-rag.mjs";
 import {
@@ -67,6 +68,7 @@ let lastAnalysis = null;
 let lastDecision = null;
 let lastReminders = [];
 let lastComparison = null;
+let correctionEvents = [];
 
 function updateObservation(title, copy) {
   document.querySelector("#observation-title").textContent = title;
@@ -96,6 +98,8 @@ function invalidateReview() {
   comparisonPanel.classList.add("hidden");
   document.querySelector("#empty-review").classList.remove("hidden");
   document.querySelector("#review-feedback").reset();
+  correctionEvents = [];
+  document.querySelector("#correction-events").replaceChildren();
   document.querySelector("#feedback-status").textContent = "";
   document.querySelector("#question-answer").textContent = "分析完成后，可以在这里询问本次观察。";
   resetKnowledgeAnswer();
@@ -690,12 +694,70 @@ document.querySelector(".rag-suggestions").addEventListener("click", (event) => 
 });
 
 function reviewRecord() {
-  return {
-    schemaVersion: "fitmind-review/v1", report: lastMotionReport,
-    feedback: {accuracy: document.querySelector("#feedback-accuracy").value,
-      note: document.querySelector("#feedback-note").value.trim()},
-    recordedAt: new Date().toISOString(),
-  };
+  return createReviewRecord({
+    report: lastMotionReport,
+    actualCount: document.querySelector("#feedback-actual-count").value,
+    events: correctionEvents,
+    durationSeconds: video.duration,
+    accuracy: document.querySelector("#feedback-accuracy").value,
+    note: document.querySelector("#feedback-note").value.trim(),
+  });
+}
+
+function renderCorrections() {
+  const list = document.querySelector("#correction-events");
+  list.replaceChildren();
+  correctionEvents.forEach((event, index) => {
+    const item = document.createElement("li");
+    const seek = document.createElement("button");
+    seek.type = "button";
+    seek.textContent = `${(event.timestampMs / 1000).toFixed(2)} 秒 · ${event.kind === "missed" ? "漏计" : "多计"}`;
+    seek.addEventListener("click", () => { video.currentTime = event.timestampMs / 1000; });
+    const remove = document.createElement("button");
+    remove.type = "button"; remove.textContent = "撤销";
+    remove.addEventListener("click", () => { correctionEvents.splice(index, 1); renderCorrections(); });
+    item.append(seek, remove); list.append(item);
+  });
+}
+
+for (const [id, kind] of [["mark-missed", "missed"], ["mark-extra", "extra"]]) {
+  document.getElementById(id).addEventListener("click", () => {
+    const status = document.querySelector("#feedback-status");
+    if (!lastMotionReport || analysisRunning) { status.textContent = "请先完成一次分析。"; return; }
+    const entered = document.querySelector("#feedback-time").value;
+    const seconds = entered === "" ? video.currentTime : Number(entered);
+    if (!Number.isFinite(seconds) || seconds < 0 || seconds > video.duration) {
+      status.textContent = "请填写视频范围内的秒数。"; return;
+    }
+    const timestampMs = Math.round(seconds * 1000);
+    if (correctionEvents.some(event => event.kind === kind && event.timestampMs === timestampMs)) {
+      status.textContent = "这个时间点已经标记过了。"; return;
+    }
+    correctionEvents.push({ kind, timestampMs });
+    renderCorrections(); status.textContent = "已加入待保存纠正；可撤销，确认后再保存。";
+  });
+}
+
+function renderSavedReviews() {
+  const container = document.querySelector("#saved-reviews");
+  container.replaceChildren();
+  const records = readLocalList("fitmind.confirmed-reviews.v1");
+  if (!records.length) return;
+  const title = document.createElement("h3"); title.textContent = "已保存的复盘纠正"; container.append(title);
+  for (const record of records) {
+    const line = document.createElement("p");
+    line.textContent = `${record.recordedAt ?? ""} · 系统 ${record.report?.metrics?.repCount ?? "—"} 次 · 实际 ${record.correction?.actualRepCount ?? "未填写"} 次 · 纠正标记 ${record.correction?.events?.length ?? 0} 条 `;
+    const download = document.createElement("button"); download.type = "button"; download.textContent = "下载此记录";
+    download.addEventListener("click", () => downloadReviewRecord(record));
+    line.append(download); container.append(line);
+  }
+}
+
+function downloadReviewRecord(record) {
+  const blob = new Blob([JSON.stringify(record, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob), link = document.createElement("a");
+  link.href = url; link.download = `${record.report.workoutId}.review.json`; link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 document.querySelector("#review-feedback").addEventListener("submit", (event) => {
@@ -705,19 +767,20 @@ document.querySelector("#review-feedback").addEventListener("submit", (event) =>
   if (!document.querySelector("#feedback-consent").checked) {
     status.textContent = "请先确认是否将本次复盘保存到浏览器。"; return;
   }
-  const record = reviewRecord();
+  let record;
+  try { record = reviewRecord(); } catch (error) { status.textContent = error.message; return; }
   const key = "fitmind.confirmed-reviews.v1";
   const previous = readLocalList(key).filter((item) => item.report?.workoutId !== record.report.workoutId);
   const saved = writeLocalList(key, [record, ...previous].slice(0, 20));
+  renderSavedReviews();
   status.textContent = saved ? "本次复盘已保存到当前浏览器；你的纠正与原始观察分开保留。" : "浏览器阻止了保存，可以下载复盘记录。";
 });
 
 document.querySelector("#download-review").addEventListener("click", () => {
   if (!lastMotionReport) return;
-  const blob = new Blob([JSON.stringify(reviewRecord(), null, 2)], {type: "application/json"});
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url; link.download = `${lastMotionReport.workoutId}.review.json`; link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  try { downloadReviewRecord(reviewRecord()); }
+  catch (error) { document.querySelector("#feedback-status").textContent = error.message; return; }
   document.querySelector("#feedback-status").textContent = "已下载当前复盘记录；下载不会自动保存到浏览器记忆。";
 });
+
+renderSavedReviews();

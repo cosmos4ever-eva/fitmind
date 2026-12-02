@@ -107,11 +107,16 @@ function segmentReps(samples, side) {
     const lift = sample[side].lift;
     if (!peak) {
       if (lift < trough[side].lift) trough = sample;
-      if (lift - trough[side].lift >= excursion) peak = sample;
+      if (lift - trough[side].lift >= Math.max(0.08, excursion * 0.5)) peak = sample;
       continue;
     }
     if (lift > peak[side].lift) peak = sample;
-    if (peak[side].lift - lift < excursion) continue;
+    const drop = peak[side].lift - lift;
+    // A shallow reversal requires longer temporal support than a large return;
+    // short inner tracking bumps must not split one repetition into two.
+    const shallowReturn = drop >= Math.max(0.08, excursion * 0.5) &&
+      sample.timestampMs - peak.timestampMs >= 720;
+    if (drop < excursion && !shallowReturn) continue;
     // A complete rise and return must have temporal support. A one-frame
     // spike, tracking gap, or incomplete rise must not become a repetition.
     if (peak.timestampMs - trough.timestampMs >= 250 &&

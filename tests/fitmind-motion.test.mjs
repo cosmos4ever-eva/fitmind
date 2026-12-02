@@ -24,6 +24,14 @@ function frame(timestampMs, kneeAngle, lift, torsoAngle = 0, visibility = 0.95) 
   };
 }
 
+test("accepts sustained shallow returns but not a brief dip of the same size", () => {
+  const sustained = [0.8, 0.85, 0.92, 1, 0.99, 0.96, 0.93, 0.9, 0.9, 0.9];
+  const brief = [0.8, 0.85, 0.92, 1, 0.99, 0.9, 0.9, 1, 1.1, 1.1];
+  const run = values => analyzeWorkout(values.map((lift, i) => frame(i * 180, 170, lift))).repCount;
+  assert.equal(run(sustained), 1);
+  assert.equal(run(brief), 0);
+});
+
 test("separates shallow returns without requiring a fixed fraction of the previous rise", () => {
   const samples = [0, 0.4, 1, 0.9, 0.65, 0.8, 1.1, 0.8, 0.5]
     .map((lift, i) => frame(i * 300, 170, lift));

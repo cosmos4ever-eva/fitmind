@@ -23,7 +23,7 @@ test("creates an immutable MotionReport v1 from deterministic analysis", () => {
   assert.equal(report.exerciseId, "side-lying-tuck-lift-return");
   assert.equal(report.metrics.repCount, 8);
   assert.equal(report.provenance.source, "fitmind-motion-engine");
-  assert.equal(report.provenance.algorithmVersion, "0.3.1");
+  assert.equal(report.provenance.algorithmVersion, "0.4.0");
   assert.equal(validateMotionReport(report).ok, true);
   assert.equal(Object.isFrozen(report.metrics), true);
 });
