@@ -71,7 +71,7 @@ export function initAgentChat({ getMemory, setMemory, getReport, getHistory, get
     } catch (error) { $("agent-status").textContent = error.message; }
   }
   function toolAnswer(intent, message) {
-    if (/刚才|记得|记住了什么|今天.*安排|本次.*要求/u.test(message)) {
+    if (/记得|记住了什么|刚才.*(?:说了什么|要求|安排)|今天.*安排|本次.*要求/u.test(message)) {
       const temporary = Object.entries(session.temporary).map(([key, item]) => key === "time-budget" ? `${item.value} 分钟` : item.value);
       return `本次要求：${temporary.join("；") || "尚未记录"}。长期偏好：${getMemory().map(item => item.value).join("；") || "尚未记录"}。`;
     }
@@ -134,7 +134,8 @@ export function initAgentChat({ getMemory, setMemory, getReport, getHistory, get
         session.pending = session.pending.map(item => item.evidence === message ? { ...item, workoutId: session.reflection.workoutId } : item);
         lastTrace.push({ tool: "record_session_reflection", workoutId: session.reflection.workoutId, source: "user-self-report" }); }
       const answer = /疼|痛|受伤|诊断|治疗/u.test(message) ? toolAnswer("knowledge", message)
-        : captured ? "了解，这是你对这次训练的补充，不是画面能够确定的原因。已放入本次会话；如希望下次参考，请点击保存反馈。长期偏好仍单独确认。" : toolAnswer(result.intent, message);
+        : captured ? "了解，这是你对这次训练的补充，不是画面能够确定的原因。已放入本次会话；如希望下次参考，请点击保存反馈。长期偏好仍单独确认。" : toolAnswer(result.intent, message)
+          || (session.reflection?.state === "awaiting" && !result.notices.length ? "这句话是在解释刚才那段动作吗？可以补充它与片段的关系；确认前不会写入训练反馈。" : "");
       const safeChat = result.intent === "chat" && !/[\d]|记住|保存|删除|诊断|治疗|保证|肌肉|瘦|减脂/u.test(result.reply) ? result.reply : "";
       append([...result.notices, answer || (result.notices.length ? "" : safeChat || "你可以告诉我本次要求、长期提醒偏好，或询问这次报告与历史变化。")].filter(Boolean).join("\n"));
       if (!saveSession(session)) $("agent-status").textContent = "短期存储被浏览器阻止，本次对话关闭后将丢失。";

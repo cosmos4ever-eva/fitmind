@@ -29,6 +29,11 @@ test("chat event flow: proactive question, user answer, explicit save and refusa
   assert.equal(elements.get("reflection-save").disabled, false);
   elements.get("reflection-save").events.click(); assert.equal(saves, 1);
   assert.equal(elements.get("reflection-save").disabled, true);
+  report = { ...report, workoutId: "next-fixture" }; chat.beginReview(report);
+  document.getElementById("agent-input").value = "刚才有人按门铃";
+  await elements.get("agent-form").events.submit({ preventDefault() {} });
+  assert.ok(elements.get("agent-turns").children.at(-1).textContent.includes("这句话是在解释"));
+  assert.equal(elements.get("reflection-save").disabled, true);
   chat.clearReview(); report = { ...report, status: "insufficient-visibility", workoutId: "refused" }; chat.beginReview(report);
   assert.equal(elements.get("agent-reflection").hidden, true);
   assert.ok(elements.get("agent-status").textContent.includes("证据不足"));
