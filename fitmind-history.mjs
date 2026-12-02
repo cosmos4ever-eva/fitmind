@@ -1,3 +1,4 @@
+import { resolveRepCount } from "./fitmind-memory.mjs";
 const SCOREABLE_METRICS = Object.freeze({
   repCount: { betterWhen: null },
   amplitudeRetentionPercent: { betterWhen: "higher" },
@@ -19,7 +20,7 @@ function directionFor(delta, betterWhen) {
   return improved ? "improved" : "declined";
 }
 
-export function compareWithPreviousWorkout(current, confirmedHistory = []) {
+export function compareWithPreviousWorkout(current, confirmedHistory = [], reviews = []) {
   if (!isScoreableReport(current)) {
     return { status: "not-scoreable", reason: "本次报告不可评分" };
   }
@@ -27,6 +28,7 @@ export function compareWithPreviousWorkout(current, confirmedHistory = []) {
   const previous = confirmedHistory
     .filter((candidate) => candidate?.workoutId !== current.workoutId)
     .filter((candidate) => candidate?.exerciseId === current.exerciseId)
+    .filter((candidate) => candidate?.userId === current.userId)
     .filter(isScoreableReport)
     .filter((candidate) => Date.parse(candidate.capturedAt) < Date.parse(current.capturedAt))
     .sort((left, right) => Date.parse(right.capturedAt) - Date.parse(left.capturedAt))[0];
@@ -37,19 +39,28 @@ export function compareWithPreviousWorkout(current, confirmedHistory = []) {
 
   const deltas = {};
   const changes = {};
+  const versionMismatch = current.provenance?.algorithmVersion !== previous.provenance?.algorithmVersion;
   for (const [metric, config] of Object.entries(SCOREABLE_METRICS)) {
-    const delta = current.metrics[metric] - previous.metrics[metric];
+    const currentCount = resolveRepCount(current, reviews), previousCount = resolveRepCount(previous, reviews);
+    const currentValue = metric === "repCount" ? currentCount.value : current.metrics[metric];
+    const previousValue = metric === "repCount" ? previousCount.value : previous.metrics[metric];
+    const delta = currentValue - previousValue;
     deltas[metric] = delta;
     changes[metric] = Object.freeze({
-      current: current.metrics[metric],
-      previous: previous.metrics[metric],
+      current: currentValue,
+      previous: previousValue,
+      currentSource: metric === "repCount" ? currentCount.source : "model",
+      previousSource: metric === "repCount" ? previousCount.source : "model",
+      currentOriginal: current.metrics[metric], previousOriginal: previous.metrics[metric],
       delta,
-      direction: directionFor(delta, config.betterWhen),
+      direction: directionFor(delta, versionMismatch ? null : config.betterWhen),
     });
   }
 
   return Object.freeze({
     status: "comparable",
+    versionMismatch,
+    versionNote: versionMismatch ? "算法版本不同，差异可能来自算法变化，不据此判断进步或退步。" : "",
     previousWorkoutId: previous.workoutId,
     previousCapturedAt: previous.capturedAt,
     deltas: Object.freeze(deltas),

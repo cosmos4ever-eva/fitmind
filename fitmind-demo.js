@@ -1,3 +1,4 @@
+import { saveMemory, resolveRepCount } from "./fitmind-memory.mjs";
 import { analyzeWorkout } from "./fitmind-motion.mjs";
 import { analyzeLocalVideo } from "./fitmind-pose.mjs";
 import { createMotionReport } from "./fitmind-report.mjs";
@@ -128,6 +129,7 @@ function currentSessionPolicy() {
   return createSessionPolicy({
     recentReports: readLocalList(HISTORY_KEY),
     confirmedMemory: readLocalList(MEMORY_KEY),
+    confirmedReviews: readLocalList("fitmind.confirmed-reviews.v1"),
   });
 }
 
@@ -137,7 +139,7 @@ function renderSessionPolicy() {
   document.querySelector("#policy-focus").textContent = policy.focus;
   document.querySelector("#policy-trigger").textContent = `连续 ${policy.consecutiveDeviations} 次下降`;
   document.querySelector("#policy-cooldown").textContent = `${Math.round(policy.cooldownMs / 1000)} 秒`;
-  document.querySelector("#policy-rationale").textContent = policy.rationale;
+  document.querySelector("#policy-rationale").textContent = policy.rationale + (policy.source === "confirmed-history" ? (policy.countSource === "user-confirmed" ? ` 次数采用用户确认值；原始预测为 ${policy.originalRepCount} 次。` : " 次数采用原始模型预测，尚无次数纠正。") : "");
   document.querySelector("#policy-source").textContent = policy.source === "confirmed-history"
     ? "CONFIRMED HISTORY"
     : "DEFAULT POLICY";
@@ -393,7 +395,7 @@ function formatLocalDate(value) {
 }
 
 function renderComparison(report) {
-  lastComparison = compareWithPreviousWorkout(report, readLocalList(HISTORY_KEY));
+  lastComparison = compareWithPreviousWorkout(report, readLocalList(HISTORY_KEY), readLocalList("fitmind.confirmed-reviews.v1"));
   comparisonGrid.replaceChildren();
   comparisonPanel.classList.remove("hidden");
 
@@ -406,7 +408,7 @@ function renderComparison(report) {
   }
 
   comparisonTitle.textContent = "本次相对上一次的可见变化";
-  comparisonReference.textContent = `上一次 · ${formatLocalDate(lastComparison.previousCapturedAt)}`;
+  comparisonReference.textContent = `上一次 · ${formatLocalDate(lastComparison.previousCapturedAt)} ${lastComparison.versionNote}`;
   for (const [metric, change] of Object.entries(lastComparison.changes)) {
     const presentation = comparisonMetricPresentation[metric];
     const card = document.createElement("article");
@@ -418,6 +420,9 @@ function renderComparison(report) {
     value.textContent = `${prefix}${change.delta}${presentation.unit}`;
     const detail = document.createElement("small");
     detail.textContent = `${change.previous}${presentation.unit.trim()} → ${change.current}${presentation.unit.trim()}`;
+    if (metric === "repCount") {
+      detail.textContent += `；上次：${change.previousSource === "user-confirmed" ? "用户确认" : "模型预测"}（原始 ${change.previousOriginal}），本次：${change.currentSource === "user-confirmed" ? "用户确认" : "模型预测"}（原始 ${change.currentOriginal}）`;
+    } else { detail.textContent += "；均为模型指标，次数纠正不确认这些指标。"; }
     card.append(label, value, detail);
     comparisonGrid.appendChild(card);
   }
@@ -443,7 +448,8 @@ function renderHistory() {
     date.dateTime = report.capturedAt;
     date.textContent = formatLocalDate(report.capturedAt);
     const summary = document.createElement("span");
-    summary.textContent = `${report.metrics.repCount} 次 · 幅度保留 ${report.metrics.amplitudeRetentionPercent}% · 躯干漂移 ${report.metrics.maxTorsoDriftDegrees}°`;
+    const count = resolveRepCount(report, readLocalList("fitmind.confirmed-reviews.v1"));
+    summary.textContent = `${count.value} 次（${count.source === "user-confirmed" ? "用户确认" : "模型预测"}，原始 ${count.original}） · 幅度保留 ${report.metrics.amplitudeRetentionPercent}% · 躯干漂移 ${report.metrics.maxTorsoDriftDegrees}°`;
     const badge = document.createElement("b");
     badge.textContent = "已确认";
     row.append(date, summary, badge);
@@ -610,10 +616,10 @@ confirmSessionButton.addEventListener("click", () => {
   const saved = writeLocalList(HISTORY_KEY, saveConfirmedWorkout(history, lastMotionReport));
   if (lastDecision.memoryProposal) {
     const memory = readLocalList(MEMORY_KEY);
-    writeLocalList(MEMORY_KEY, [
-      { category: lastDecision.memoryProposal.category, value: lastDecision.memoryProposal.value },
-      ...memory.filter((item) => item.category !== lastDecision.memoryProposal.category),
-    ]);
+    writeLocalList(MEMORY_KEY, saveMemory(memory, {
+      ...lastDecision.memoryProposal, source: "agent-proposal-confirmed", workoutId: lastMotionReport.workoutId,
+    }));
+    renderMemoryManager();
   }
   memoryStatus.textContent = saved ? "已保存完整动作报告；训练历史和下一次策略已更新。" : "浏览器阻止了本地保存，本次结果仍只在当前页面可见。";
   renderSessionPolicy();
@@ -627,10 +633,10 @@ rejectSessionButton.addEventListener("click", () => {
 
 fewerCuesButton.addEventListener("click", () => {
   const memory = readLocalList(MEMORY_KEY);
-  const saved = writeLocalList(MEMORY_KEY, [
-    { category: "reminder-preference", value: "更少提醒" },
-    ...memory.filter((item) => item.category !== "reminder-preference"),
-  ]);
+  const saved = writeLocalList(MEMORY_KEY, saveMemory(memory, {
+    category: "reminder-preference", value: "更少提醒", source: "user", reason: "用户点击少提醒按钮",
+  }));
+  renderMemoryManager();
   memoryStatus.textContent = saved ? "已确认偏好：下次连续4次下降才提醒，冷却25秒。" : "浏览器阻止了本地保存。";
   renderSessionPolicy();
 });
@@ -774,6 +780,8 @@ document.querySelector("#review-feedback").addEventListener("submit", (event) =>
   const previous = readLocalList(key).filter((item) => item.report?.workoutId !== record.report.workoutId);
   const saved = writeLocalList(key, [record, ...previous].slice(0, 20));
   renderSavedReviews();
+  renderSessionPolicy(); renderHistory();
+  if (lastMotionReport) renderComparison(lastMotionReport);
   status.textContent = saved ? "本次复盘已保存到当前浏览器；你的纠正与原始观察分开保留。" : "浏览器阻止了保存，可以下载复盘记录。";
 });
 
@@ -785,3 +793,37 @@ document.querySelector("#download-review").addEventListener("click", () => {
 });
 
 renderSavedReviews();
+
+function renderMemoryManager() {
+  const list = document.querySelector("#memory-list"); list.replaceChildren();
+  const memories = readLocalList(MEMORY_KEY);
+  if (!memories.length) { list.textContent = "尚无已确认偏好或训练重点。"; return; }
+  for (const memory of memories) {
+    const row = document.createElement("article"); row.className = "memory-entry";
+    const text = document.createElement("p");
+    text.textContent = `${memory.category === "reminder-preference" ? "提醒偏好" : "训练重点"}：${memory.value}`;
+    const provenance = document.createElement("small");
+    provenance.textContent = `来源：${memory.source === "agent-proposal-confirmed" ? "系统提出，用户确认" : memory.source === "user" ? "用户设置" : "旧版已确认记忆（来源未记录）"}；更新：${memory.updatedAt ? formatLocalDate(memory.updatedAt) : "未记录"}。${memory.reason || ""}`;
+    const edit = document.createElement("button"); edit.type = "button"; edit.textContent = "修改";
+    edit.addEventListener("click", () => { document.querySelector("#memory-category").value = memory.category; document.querySelector("#memory-value").value = memory.value; document.querySelector("#memory-value").focus(); });
+    const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "删除";
+    remove.addEventListener("click", () => {
+      const saved = writeLocalList(MEMORY_KEY, readLocalList(MEMORY_KEY).filter(item => item.category !== memory.category));
+      document.querySelector("#memory-manager-status").textContent = saved ? "记忆已删除，下次策略已更新；训练报告不受影响。" : "浏览器阻止了删除，请重试。";
+      renderMemoryManager(); renderSessionPolicy();
+    });
+    row.append(text, provenance, edit, remove); list.append(row);
+  }
+}
+document.querySelector("#memory-form").addEventListener("submit", event => {
+  event.preventDefault();
+  const status = document.querySelector("#memory-manager-status");
+  try {
+    const memories = saveMemory(readLocalList(MEMORY_KEY), { category: document.querySelector("#memory-category").value,
+      value: document.querySelector("#memory-value").value, source: "user", reason: "用户在记忆管理中确认" });
+    const saved = writeLocalList(MEMORY_KEY, memories);
+    status.textContent = saved ? "记忆已保存，下次策略已更新。" : "浏览器阻止了保存，请重试。";
+    renderMemoryManager(); renderSessionPolicy();
+  } catch (error) { status.textContent = error.message; }
+});
+renderMemoryManager();

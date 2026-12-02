@@ -1,3 +1,4 @@
+import { resolveRepCount } from "./fitmind-memory.mjs";
 function median(values) {
   if (!values.length) return null;
   const sorted = [...values].sort((a, b) => a - b);
@@ -12,12 +13,14 @@ const DEFAULT_POLICY = Object.freeze({
   cueText: "慢一点，回到刚才的高度。",
 });
 
-export function createSessionPolicy({ recentReports = [], confirmedMemory = [] } = {}) {
+export function createSessionPolicy({ recentReports = [], confirmedMemory = [], confirmedReviews = [] } = {}) {
   const latestReadyReport = recentReports.find((report) => report?.status === "ready");
   const prefersFewerCues = confirmedMemory.some(
     (memory) => memory.category === "reminder-preference" && /更少|少提醒|少打断/u.test(memory.value),
   );
-  const previousRepCount = latestReadyReport?.metrics?.repCount;
+  const countEvidence = resolveRepCount(latestReadyReport, confirmedReviews);
+  const previousRepCount = countEvidence.value;
+  const rememberedFocus = confirmedMemory.find(memory => memory.category === "training-focus")?.value;
   const previousRetention = latestReadyReport?.metrics?.amplitudeRetentionPercent;
   const needsStabilityFocus = Number.isFinite(previousRetention)
     && previousRetention < DEFAULT_POLICY.amplitudeThresholdPercent;
@@ -25,13 +28,15 @@ export function createSessionPolicy({ recentReports = [], confirmedMemory = [] }
   return Object.freeze({
     ...DEFAULT_POLICY,
     targetRepCount: needsStabilityFocus && Number.isFinite(previousRepCount)
-      ? Math.max(4, previousRepCount - 2)
+      ? Math.min(previousRepCount, Math.max(4, previousRepCount - 2))
       : Number.isFinite(previousRepCount)
         ? previousRepCount
         : DEFAULT_POLICY.targetRepCount,
     consecutiveDeviations: prefersFewerCues ? 4 : DEFAULT_POLICY.consecutiveDeviations,
     cooldownMs: prefersFewerCues ? 25_000 : DEFAULT_POLICY.cooldownMs,
-    focus: needsStabilityFocus ? "保持后半段动作幅度" : "建立稳定的个人基线",
+    focus: rememberedFocus || (needsStabilityFocus ? "保持后半段动作幅度" : "建立稳定的个人基线"),
+    countSource: countEvidence.source,
+    originalRepCount: countEvidence.original,
     rationale: needsStabilityFocus
       ? `上次后段幅度保持为 ${Math.round(previousRetention)}%，本次先减少两次重复。`
       : latestReadyReport

@@ -174,6 +174,7 @@
         <div class="feedback-actions"><button id="mark-missed" class="ghost-button" type="button">这里漏计一次</button><button id="mark-extra" class="ghost-button" type="button">这里多计一次</button></div>
         <ul id="correction-events" aria-label="本次计数纠正"></ul>
         <p>次数与时间标记分别记录，不自动相加，也不覆盖系统预测。请在下方确认后保存。</p>
+        <p>保存的实际次数用于本次对比；如果这次训练已确认进入历史，也会用于下次目标。次数纠正不代表确认膝角、幅度等其他指标。</p>
         <label>观察符合实际吗？<select id="feedback-accuracy"><option value="unconfirmed">尚未确认</option value="accurate">基本符合</option><option value="partial">部分不准</option><option value="uncertain">无法判断</option></select></label>
         <label>补充或纠正<textarea id="feedback-note" maxlength="2000" placeholder="例如：这一段是在调整机位，并不是动作幅度下降。"></textarea></label>
         <label class="check-line"><input id="feedback-consent" type="checkbox">确认将这次反馈与动作报告保存在当前浏览器，不自动改变提醒偏好</label>
@@ -183,6 +184,19 @@
     </section>
 
     <section id="saved-reviews" class="panel hidden" aria-live="polite" aria-label="已保存的复盘纠正"></section>
+
+    <section id="memory-manager" class="panel" aria-labelledby="memory-title">
+      <h2 id="memory-title">我的记忆</h2>
+      <p>只保存在当前浏览器。这里管理提醒偏好和训练重点；训练报告与次数纠正在各自记录中保留。</p>
+      <form id="memory-form" class="feedback-form">
+        <label>记忆类型<select id="memory-category"><option value="reminder-preference">提醒偏好</option><option value="training-focus">训练重点</option></select></label>
+        <label>记忆内容<textarea id="memory-value" maxlength="200" required placeholder="例如：少提醒，或优先保持后半段动作幅度"></textarea></label>
+        <p>提醒偏好包含“少提醒”“更少”或“少打断”时启用更少提醒；其他描述仅保存，使用默认提醒频率。训练重点会显示在下次观察重点中。</p>
+        <button type="submit" class="primary-button">确认保存记忆</button>
+      </form>
+      <div id="memory-list"></div>
+      <p id="memory-manager-status" role="status"></p>
+    </section>
 
     <section id="knowledge-rag" class="panel knowledge-rag" aria-labelledby="knowledge-rag-title">
       <div class="panel-top">
