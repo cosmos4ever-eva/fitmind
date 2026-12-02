@@ -11,6 +11,7 @@ FitMind 是一个面向居家跟练场景的本地视频复盘原型。它在浏
 - 结构化 `MotionReport`、拒答状态和用户确认
 - 已确认训练的本地历史记录与同动作对比
 - 有引用、能拒答的本地运动知识 RAG
+- RAG 自动化评测工作台，覆盖检索、引用、拒答与个性化证据门
 - 真实视频验收工作台，可记录 Ground Truth、误差、拒答与 Bad Case
 - 可选的本地 MCP 记忆服务实验
 
@@ -39,6 +40,7 @@ Windows PowerShell：
 
 - 主产品：<http://127.0.0.1:8503/fitmind-demo.html>
 - 真实视频验收：<http://127.0.0.1:8503/fitmind-video-evaluation.html>
+- RAG 自动化评测：<http://127.0.0.1:8503/fitmind-rag-evaluation.html>
 
 也可以在仓库根目录运行：
 

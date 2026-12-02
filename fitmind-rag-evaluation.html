@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="FitMind 运动知识 RAG 自动化评测工作台：检索、引用、拒答与个性化证据门。" />
+  <title>FitMind · RAG 自动化评测台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="fitmind-rag-evaluation.css" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="fitmind-demo.html"><span>f</span> FITMIND</a>
+    <nav aria-label="评测导航">
+      <a href="fitmind-demo.html#knowledge-rag">运动知识问答</a>
+      <a href="fitmind-video-evaluation.html">视频验收台</a>
+    </nav>
+    <p>RAG 自动化评测台</p>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div>
+        <p class="eyebrow">EVIDENCE, CITATIONS, ABSTENTION</p>
+        <h1>不只检查“答了没有”，<em>还检查凭什么回答。</em></h1>
+        <p class="lead">运行冻结评测集，分别核对检索命中、引用覆盖、引用编号、拒答原因和 MotionReport 个性化证据门。</p>
+      </div>
+      <aside class="scope-note">
+        <b>评测边界</b>
+        <span>这是 15 条人工设计的确定性验收集，不代表真实用户满意度、医学正确性或大模型质量。</span>
+      </aside>
+    </section>
+
+    <section class="toolbar" aria-label="评测操作">
+      <div>
+        <span class="dataset-label">冻结评测集</span>
+        <b>15 CASES · 4 CATEGORIES · V1</b>
+      </div>
+      <div class="toolbar-actions">
+        <button id="run-evaluation" class="primary-button" type="button">重新运行评测</button>
+        <button id="export-evaluation" class="ghost-button" type="button">导出评测结果</button>
+      </div>
+    </section>
+
+    <section class="summary-grid" aria-label="RAG 评测指标">
+      <article><span>总体通过率</span><strong id="pass-rate">—</strong><small id="pass-count">等待运行</small></article>
+      <article><span>Retrieval Hit@3</span><strong id="retrieval-hit">—</strong><small id="retrieval-count">仅统计指定来源样本</small></article>
+      <article><span>引用覆盖率</span><strong id="citation-coverage">—</strong><small>预期来源是否进入引用</small></article>
+      <article><span>引用完整率</span><strong id="citation-integrity">—</strong><small>正文编号与来源列表一致</small></article>
+      <article><span>拒答准确率</span><strong id="refusal-accuracy">—</strong><small id="refusal-count">医疗、题外和证据不足</small></article>
+      <article><span>个性化证据门</span><strong id="personalization-gate">—</strong><small>有报告回答，无证据拒答</small></article>
+    </section>
+
+    <section class="protocol-grid">
+      <article class="panel protocol-panel">
+        <div class="section-heading"><div><span>ACCEPTANCE PROTOCOL</span><h2>当前通过标准</h2></div><b>可复现</b></div>
+        <ul>
+          <li><strong>检索命中：</strong>预先指定的权威来源必须进入 Top 3。</li>
+          <li><strong>引用覆盖：</strong>预期来源必须出现在答案引用列表中。</li>
+          <li><strong>引用完整：</strong>正文引用编号与来源列表必须双向对应。</li>
+          <li><strong>拒答正确：</strong>回答或拒答状态、拒答原因必须与样本标签一致。</li>
+          <li><strong>证据门：</strong>个性化问题只有在 MotionReport 可评分时才允许回答。</li>
+        </ul>
+      </article>
+      <article class="panel category-panel">
+        <div class="section-heading"><div><span>DATASET COVERAGE</span><h2>分类覆盖</h2></div><b>4 类</b></div>
+        <div id="category-breakdown" class="category-breakdown"></div>
+      </article>
+    </section>
+
+    <section class="panel cases-panel">
+      <div class="section-heading">
+        <div><span>CASE-BY-CASE READOUT</span><h2>逐条评测结果</h2></div>
+        <b id="case-count">0 CASES</b>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>类别</th><th>问题与证据</th><th>预期</th><th>实际</th><th>关键来源</th><th>结论</th></tr></thead>
+          <tbody id="case-table"><tr><td colspan="6" class="empty">等待运行评测。</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel bad-case-panel">
+      <div class="section-heading">
+        <div><span>BAD CASES</span><h2>需要继续排查的问题</h2></div>
+        <b id="bad-case-count">0 CASES</b>
+      </div>
+      <div id="bad-case-list" class="bad-case-list"></div>
+    </section>
+  </main>
+
+  <footer>
+    <span>FITMIND / RAG EVALUATION</span>
+    <span>冻结验收集 · 不代替真实视频与用户测试</span>
+  </footer>
+  <script type="module" src="fitmind-rag-evaluation.js"></script>
+</body>
+</html>
