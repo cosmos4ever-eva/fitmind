@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "fitmind-agent",
+  "main": "dist/worker/index.js",
+  "compatibility_date": "2026-12-02",
+  "workers_dev": true,
+  "vars": {
+    "FITMIND_LLM_BASE_URL": "https://api.deepseek.com",
+    "FITMIND_LLM_MODEL": "deepseek-flash"
+  },
+  "secrets": {
+    "required": [
+      "FITMIND_LLM_API_KEY"
+    ]
+  }
+}

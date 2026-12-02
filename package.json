@@ -4,7 +4,10 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
-    "build": "node cloud/build.mjs"
+    "build": "node cloud/build.mjs",
+    "build:worker": "node cloud/build-worker.mjs",
+    "deploy:worker": "npm run build:worker && wrangler deploy --config wrangler.jsonc",
+    "check:worker": "npm run build:worker && wrangler deploy --config wrangler.jsonc --dry-run"
   },
   "dependencies": {
     "@langchain/core": "1.5.1",
@@ -14,6 +17,10 @@
   },
   "devDependencies": {
     "@huggingface/transformers": "^3.8.1",
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "wrangler": "4.170.0"
+  },
+  "overrides": {
+    "ws": "8.23.1"
   }
 }

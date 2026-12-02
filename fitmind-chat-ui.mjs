@@ -1,3 +1,4 @@
+import { agentApiRoot } from "./fitmind-deployment.mjs";
 import { activeSession, newAgentSession, localAgentPlan, applyAgentTurn, decideCandidate, recordAgentBehavior } from "./fitmind-agent.mjs";
 import { answerKnowledgeQuestion } from "./fitmind-rag.mjs";
 import { answerWithEmbeddings } from "./fitmind-embedding.mjs";
@@ -6,8 +7,7 @@ import { resolveRepCount } from "./fitmind-memory.mjs";
 import { createReflection, captureReflection } from "./fitmind-reflection.mjs";
 
 const SESSION_KEY = "fitmind.agent-session.v1";
-const API_ROOT = globalThis.location?.hostname === "cosmos4ever-eva.github.io"
-  ? "https://fitmind-coach-eva.exquisitemyrtle17.chatgpt.site/api/agent" : "./api/agent";
+const API_ROOT = agentApiRoot();
 export function readAgentSession() {
   try { return activeSession(JSON.parse(sessionStorage.getItem(SESSION_KEY))); }
   catch { return newAgentSession(); }
