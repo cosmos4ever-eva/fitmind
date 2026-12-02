@@ -38,6 +38,7 @@ export function extractExplicitPreferences(message) {
   if (reminder) result.push({ scope, category: "reminder-preference", value: reminder, evidence: text });
   const focus = text.match(/(?:重点(?:是|放在)?|优先(?:关注)?|关注)([^。！？；]{2,80})/u);
   if (focus && !/应该|什么|哪里|如何|怎么/u.test(text)) result.push({ scope, category: "training-focus", value: focus[1].replace(/^(?:改为|放在|是|为)/u, "").trim(), evidence: text });
+  else if (/(?:习惯|喜欢).{0,8}(?:慢一点|慢一些|慢点|慢节奏)/u.test(text) && !/不喜欢|不习惯|不是/u.test(text)) result.push({ scope, category: "training-focus", value: "按自己习惯的慢节奏复盘", evidence: text });
   const minutes = text.match(/(\d{1,3}|二十|三十|十五|十)\s*(?:分钟|分)(?!钟以外)/u);
   if (minutes && /练|训练|时间|分钟/u.test(text)) {
     const number = Number(minutes[1]) || ({ 十: 10, 二十: 20, 三十: 30, 十五: 15, 半个小时: 30 })[minutes[1]];
@@ -64,7 +65,8 @@ export function validateAgentPlan(plan, message) {
       return { ...item, scope: temporary ? "session" : direct?.scope === "long_term" ? "long_term" : "candidate" };
     }).filter(item => item.category !== "time-budget" || /^\d{1,3}$/u.test(item.value) && Number(item.value) > 0 && Number(item.value) <= 180);
   const reply = typeof plan.reply === "string" ? plan.reply.slice(0, 1000) : "";
-  return { intent: plan.intent, memories, reply };
+  const reflectionAnswer = plan.reflectionAnswer?.evidence === message ? { evidence: message } : null;
+  return { intent: plan.intent, memories, reply, reflectionAnswer };
 }
 
 export function localAgentPlan(message) {
@@ -105,7 +107,7 @@ export function applyAgentTurn({ session, memories, message, plan, now = Date.no
   }
   next.turns = [...next.turns, { role: "user", content: message.slice(0, 2000) }].slice(-16);
   next.expiresAt = now + SESSION_TTL_MS;
-  return { session: next, memories: durable, notices, trace, intent: validated.intent, reply: validated.reply };
+  return { session: next, memories: durable, notices, trace, intent: validated.intent, reply: validated.reply, reflectionAnswer: validated.reflectionAnswer };
 }
 
 export function decideCandidate({ session, memories, category, accept, now = Date.now() }) {

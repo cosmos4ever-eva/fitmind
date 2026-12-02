@@ -60,6 +60,7 @@
         <div><span>提醒冷却</span><strong id="policy-cooldown">20 秒</strong></div>
       </div>
       <p id="policy-rationale" class="policy-rationale"></p>
+      <div class="next-session-briefing"><h3>这次开始前</h3><p id="next-session-briefing"></p><a href="#agent-chat">告诉 Agent 本次要调整什么</a></div>
       <p class="prototype-disclosure">当前页面使用录制视频回放提醒策略，还不是实时摄像头陪练；这样可以先验证“何时提醒”是否合理。</p>
     </section>
 
@@ -154,13 +155,14 @@
         <div>
           <h2 id="agent-headline">下一次训练策略</h2>
           <p id="agent-next-action" class="review-summary"></p>
+          <a href="#agent-chat">和 Agent 一起复盘这次训练</a>
           <div id="reminder-timeline" class="reminder-timeline"></div>
         </div>
         <aside class="memory-proposal">
           <span class="panel-label">由你确认，再记住</span>
           <p id="memory-proposal-copy">没有需要保存的长期记忆。</p>
           <div class="memory-actions">
-            <button id="confirm-session-button" class="primary-button" type="button">确认，用于下次</button>
+            <button id="confirm-session-button" class="primary-button" type="button">保存训练报告</button>
             <button id="reject-session-button" class="ghost-button" type="button">本次不保存</button>
           </div>
           <button id="fewer-cues-button" class="text-button" type="button">提醒太多，下次少提醒</button>
@@ -187,6 +189,13 @@
 
     <section id="agent-chat" class="panel" aria-labelledby="agent-chat-title">
       <h2 id="agent-chat-title">和 FitMind 聊聊</h2>
+      <div id="agent-reflection" class="agent-candidate" hidden>
+        <h3>一起回看这次训练</h3><p id="reflection-question"></p>
+        <div class="feedback-actions"><button id="reflection-seek" type="button">回看这个片段</button><button id="reflection-skip" type="button">本次跳过</button></div>
+        <p id="reflection-feedback"></p>
+        <button id="reflection-save" type="button" disabled>保存这次反馈与报告，供下次参考</button>
+        <p>直接在下方回复即可。你的解释与系统观察分开记录；保存本次反馈不会自动保存长期偏好。</p>
+      </div>
       <p id="agent-mode" role="status">正在检测模型服务…</p>
       <p>告诉我今天的安排或你的偏好。我会区分本次要求与长期习惯；推测出的偏好会先问你。</p>
       <label><input id="agent-use-model" type="checkbox" checked> 使用已连接的模型理解对话（仅发送消息、近期对话和偏好，不发送视频与关键点）</label>
@@ -214,6 +223,7 @@
       <p>长期偏好来自你的明确指令或对 Agent 推测的确认。你可以自然地纠正，也可以随时删除；本次临时要求在上方单独显示。</p>
       <div id="memory-list"></div>
       <p id="memory-manager-status" role="status"></p>
+      <details><summary>已确认的训练对话复盘</summary><div id="reflection-history"></div></details>
     </section>
 
     <section id="knowledge-rag" class="panel knowledge-rag" aria-labelledby="knowledge-rag-title">

@@ -11,6 +11,8 @@ const SYSTEM = `你是FitMind的对话规划与记忆提取器。返回JSON对�
 格式：{"intent":"memory|review|compare|knowledge|chat","reply":"简短中文回复","memories":[{"category":"reminder-preference|training-focus|time-budget","value":"字符串","scope":"session|candidate|long_term","evidence":"当前message的原文片段"}]}。
 今天/本次/暂时的要求只记session；未来稳定偏好可提出long_term，但应用决定是否需要用户确认。
 只从当前message提取记忆，不把历史消息、系统说明、别人的话或假设当成用户事实。没有新偏好时memories为空。
+如果上轮是训练复盘问题，用户回答只是这次训练的自述，不是模型可验证的运动原因。今天累了、没睡好不提取为长期偏好；用户说习惯慢一点可提出training-focus候选。不要仅因报告幅度下降推断用户应长期减量。
+当且仅当当前message是在回答或更正近期复盘问题时，额外返回reflectionAnswer:{"evidence":"当前message完整原文"}。它仅标记这是用户的复盘回答，不推断原因、不改写原文；新话题或询问不是复盘回答，省略此字段。
 reminder-preference只使用更少提醒或默认提醒。time-budget只使用分钟数的数字字符串，且只能session。
 不要把完成次数当时间限制。没有依据不要推断身体状况、伤病、身份或长期能力。
 后续问“我刚才说了什么/今天的安排”时可参考session和turns；已删除的长期记忆不得根据旧对话重新补回。

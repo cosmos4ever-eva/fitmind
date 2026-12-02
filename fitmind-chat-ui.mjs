@@ -2,6 +2,7 @@ import { activeSession, newAgentSession, localAgentPlan, applyAgentTurn, decideC
 import { answerKnowledgeQuestion } from "./fitmind-rag.mjs";
 import { compareWithPreviousWorkout } from "./fitmind-history.mjs";
 import { resolveRepCount } from "./fitmind-memory.mjs";
+import { createReflection, captureReflection } from "./fitmind-reflection.mjs";
 
 const SESSION_KEY = "fitmind.agent-session.v1";
 const API_ROOT = globalThis.location?.hostname === "cosmos4ever-eva.github.io"
@@ -14,7 +15,7 @@ function saveSession(session) {
   try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); return true; } catch { return false; }
 }
 
-export function initAgentChat({ getMemory, setMemory, getReport, getHistory, getReviews, onChange }) {
+export function initAgentChat({ getMemory, setMemory, getReport, getHistory, getReviews, onChange, onSaveReflection, onSeek }) {
   const $ = id => document.getElementById(id);
   let configured = false, busy = false, lastTrace = [], mode = "本地模式：有限的偏好识别，未调用大模型";
   let session = readAgentSession();
@@ -47,6 +48,17 @@ export function initAgentChat({ getMemory, setMemory, getReport, getHistory, get
     }
     $("agent-trace").textContent = lastTrace.map(item => JSON.stringify(item)).join("\n") || "发送消息后显示读取记忆、工具调用与记忆去向。";
     $("agent-send").disabled = busy; $("agent-new-session").disabled = busy;
+    const reflection = session.reflection;
+    const valid = reflection && getReport()?.workoutId === reflection.workoutId;
+    $("agent-reflection").hidden = !valid;
+    if (valid) {
+      $("reflection-question").textContent = reflection.question;
+      $("reflection-feedback").textContent = reflection.state === "skipped" ? "已跳过，本次不会形成对话复盘记录。"
+        : reflection.feedback ? `你补充：${reflection.feedback.text}（用户自述，${reflection.saved ? "已确认保存" : "尚未保存"}；不是系统测量）。` : "可以描述当时的感受，也可以纠正我的观察。";
+      $("reflection-seek").disabled = busy || reflection.timestampMs === null;
+      $("reflection-skip").disabled = busy || reflection.saved || reflection.state === "skipped";
+      $("reflection-save").disabled = busy || reflection.state !== "answered" || !!reflection.saved;
+    }
   }
   function confirm(category, accept) {
     try {
@@ -88,6 +100,7 @@ export function initAgentChat({ getMemory, setMemory, getReport, getHistory, get
   $("agent-form").addEventListener("submit", async event => {
     event.preventDefault(); if (busy) return;
     const message = $("agent-input").value.trim(); if (!message) return;
+    const requestWorkoutId = getReport()?.workoutId;
     session = activeSession(session);
     if (session.pending.length === 1 && /^(是的?|好|好的|记住|不用|不用记住|不要)$/u.test(message)) {
       confirm(session.pending[0].category, !/不用|不要/u.test(message)); $("agent-input").value = ""; return;
@@ -114,7 +127,14 @@ export function initAgentChat({ getMemory, setMemory, getReport, getHistory, get
       catch { result = applyAgentTurn({ session, memories: getMemory(), message, plan: localAgentPlan(message) }); mode = "模型输出不合规范：本轮使用本地有限识别"; }
       session = result.session; lastTrace.push(...result.trace);
       if (!setMemory(result.memories)) throw new Error("浏览器阻止了长期记忆保存；本轮不能确认已记住偏好。");
-      const answer = toolAnswer(result.intent, message);
+      const before = session.reflection;
+      session.reflection = getReport()?.workoutId === requestWorkoutId ? captureReflection(before, getReport(), message, Date.now(), result.reflectionAnswer) : before;
+      const captured = session.reflection !== before;
+      if (captured) { session.reflection.saved = false;
+        session.pending = session.pending.map(item => item.evidence === message ? { ...item, workoutId: session.reflection.workoutId } : item);
+        lastTrace.push({ tool: "record_session_reflection", workoutId: session.reflection.workoutId, source: "user-self-report" }); }
+      const answer = /疼|痛|受伤|诊断|治疗/u.test(message) ? toolAnswer("knowledge", message)
+        : captured ? "了解，这是你对这次训练的补充，不是画面能够确定的原因。已放入本次会话；如希望下次参考，请点击保存反馈。长期偏好仍单独确认。" : toolAnswer(result.intent, message);
       const safeChat = result.intent === "chat" && !/[\d]|记住|保存|删除|诊断|治疗|保证|肌肉|瘦|减脂/u.test(result.reply) ? result.reply : "";
       append([...result.notices, answer || (result.notices.length ? "" : safeChat || "你可以告诉我本次要求、长期提醒偏好，或询问这次报告与历史变化。")].filter(Boolean).join("\n"));
       if (!saveSession(session)) $("agent-status").textContent = "短期存储被浏览器阻止，本次对话关闭后将丢失。";
@@ -127,6 +147,22 @@ export function initAgentChat({ getMemory, setMemory, getReport, getHistory, get
     session = newAgentSession(); saveSession(session); lastTrace = [];
     $("agent-status").textContent = "本次对话、临时要求与待确认推测已清除，长期偏好保留。"; onChange(); render();
   });
+  $("reflection-seek").addEventListener("click", () => {
+    if (session.reflection?.workoutId === getReport()?.workoutId && Number.isFinite(session.reflection?.timestampMs)) onSeek(session.reflection.timestampMs);
+  });
+  $("reflection-skip").addEventListener("click", () => {
+    if (!session.reflection) return;
+    session.reflection = { ...session.reflection, state: "skipped", feedback: null }; saveSession(session); render();
+  });
+  $("reflection-save").addEventListener("click", () => {
+    try {
+      session = activeSession(session);
+      onSaveReflection(session.reflection, getReport());
+      session.reflection.saved = true; saveSession(session);
+      $("agent-status").textContent = "已保存这次反馈与报告，下次会读取；本次感受不会变成长期身体状态。";
+      onChange(); render();
+    } catch (error) { $("agent-status").textContent = error.message; }
+  });
   document.querySelectorAll("[data-agent-example]").forEach(button => button.addEventListener("click", () => {
     $("agent-input").value = button.dataset.agentExample; $("agent-input").focus();
   }));
@@ -137,6 +173,15 @@ export function initAgentChat({ getMemory, setMemory, getReport, getHistory, get
   setInterval(() => { if (!busy && session.expiresAt <= Date.now()) render(); }, 30000);
   render();
   return {
+    beginReview(report) {
+      session = activeSession(session);
+      if (session.reflection?.workoutId === report?.workoutId) return;
+      session.reflection = createReflection(report);
+      if (session.reflection) append(session.reflection.question);
+      else { saveSession(session); $("agent-status").textContent = "本次报告证据不足，先调整拍摄，不推断表现或原因。"; }
+      render();
+    },
+    clearReview() { delete session.reflection; saveSession(session); render(); },
     behavior(kind) { session = recordAgentBehavior(session, kind); saveSession(session); render(); },
     forget(category) {
       session = activeSession(session); delete session.temporary[category];

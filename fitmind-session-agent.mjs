@@ -1,4 +1,5 @@
 import { resolveRepCount } from "./fitmind-memory.mjs";
+import { reflectionForReport } from "./fitmind-reflection.mjs";
 function median(values) {
   if (!values.length) return null;
   const sorted = [...values].sort((a, b) => a - b);
@@ -13,7 +14,7 @@ const DEFAULT_POLICY = Object.freeze({
   cueText: "慢一点，回到刚才的高度。",
 });
 
-export function createSessionPolicy({ recentReports = [], confirmedMemory = [], confirmedReviews = [] } = {}) {
+export function createSessionPolicy({ recentReports = [], confirmedMemory = [], confirmedReviews = [], confirmedReflections = [] } = {}) {
   const latestReadyReport = recentReports.find((report) => report?.status === "ready");
   const prefersFewerCues = confirmedMemory.some(
     (memory) => memory.category === "reminder-preference" && /更少|少提醒|少打断/u.test(memory.value),
@@ -22,7 +23,9 @@ export function createSessionPolicy({ recentReports = [], confirmedMemory = [], 
   const previousRepCount = countEvidence.value;
   const rememberedFocus = confirmedMemory.find(memory => memory.category === "training-focus")?.value;
   const previousRetention = latestReadyReport?.metrics?.amplitudeRetentionPercent;
-  const needsStabilityFocus = Number.isFinite(previousRetention)
+  const feedback = reflectionForReport(confirmedReflections, latestReadyReport)?.feedback;
+  const disputed = ["observation-disputed", "intentional-amplitude"].includes(feedback?.kind);
+  const needsStabilityFocus = !disputed && Number.isFinite(previousRetention)
     && previousRetention < DEFAULT_POLICY.amplitudeThresholdPercent;
 
   return Object.freeze({
@@ -37,7 +40,7 @@ export function createSessionPolicy({ recentReports = [], confirmedMemory = [], 
     focus: rememberedFocus || (needsStabilityFocus ? "保持后半段动作幅度" : "建立稳定的个人基线"),
     countSource: countEvidence.source,
     originalRepCount: countEvidence.original,
-    rationale: needsStabilityFocus
+    rationale: disputed ? "上次的幅度变化有用户补充或纠正，先保持次数用于核对观察，不自动据此减量。" : needsStabilityFocus
       ? `上次后段幅度保持为 ${Math.round(previousRetention)}%，本次先减少两次重复。`
       : latestReadyReport
         ? "历史记录较稳定，本次保持相同目标用于纵向比较。"

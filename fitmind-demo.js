@@ -1,5 +1,6 @@
 import { initAgentChat, readAgentSession } from "./fitmind-chat-ui.mjs";
 import { effectiveAgentMemory } from "./fitmind-agent.mjs";
+import { saveReflection, nextSessionBriefing } from "./fitmind-reflection.mjs";
 import { saveMemory, resolveRepCount } from "./fitmind-memory.mjs";
 import { analyzeWorkout } from "./fitmind-motion.mjs";
 import { analyzeLocalVideo } from "./fitmind-pose.mjs";
@@ -58,6 +59,7 @@ const ragTraceList = document.querySelector("#rag-trace-list");
 
 const HISTORY_KEY = "fitmind.confirmed-session-history.v1";
 const MEMORY_KEY = "fitmind.confirmed-memory.v1";
+const REFLECTION_KEY = "fitmind.confirmed-reflections.v1";
 
 const skeletonConnections = [
   [11, 12], [11, 23], [12, 24], [23, 24],
@@ -92,6 +94,7 @@ function resetKnowledgeAnswer() {
 
 function invalidateReview() {
   lastMotionReport = null;
+  agentChat?.clearReview();
   lastAnalysis = null;
   lastDecision = null;
   lastReminders = [];
@@ -133,12 +136,14 @@ function currentSessionPolicy() {
     recentReports: readLocalList(HISTORY_KEY),
     confirmedMemory: effectiveAgentMemory(readLocalList(MEMORY_KEY), readAgentSession()),
     confirmedReviews: readLocalList("fitmind.confirmed-reviews.v1"),
+    confirmedReflections: readLocalList(REFLECTION_KEY),
   });
 }
 
 function renderSessionPolicy() {
   const policy = currentSessionPolicy();
   const temporary = readAgentSession().temporary;
+  document.querySelector("#next-session-briefing").textContent = nextSessionBriefing({ reports: readLocalList(HISTORY_KEY), reflections: readLocalList(REFLECTION_KEY), memories: readLocalList(MEMORY_KEY), temporary });
   document.querySelector("#policy-target").textContent = `${policy.targetRepCount} 次`;
   document.querySelector("#policy-focus").textContent = policy.focus + (temporary["time-budget"] ? ` · 本次 ${temporary["time-budget"].value} 分钟` : "");
   document.querySelector("#policy-trigger").textContent = `连续 ${policy.consecutiveDeviations} 次下降`;
@@ -316,9 +321,7 @@ function renderAgentDecision(decision, reminderResult) {
     } else {
       reminderTimeline.innerHTML = '<div class="trace-empty">没有连续达到提醒条件；单次波动不会打断训练。</div>';
     }
-    memoryProposalCopy.textContent = decision.memoryProposal
-      ? `${decision.memoryProposal.value}。依据：${decision.memoryProposal.reason}`
-      : "本次没有形成新的记忆候选；仍可确认保存结构化训练摘要。";
+    memoryProposalCopy.textContent = "可保存这次训练报告供下次比较。下方 Agent 会邀请你补充感受；长期偏好单独确认，不随报告保存。";
   }
   memoryStatus.textContent = "";
   agentDecisionPanel.classList.remove("hidden");
@@ -576,6 +579,7 @@ async function runAnalysis() {
     renderReport(report);
     renderComparison(lastMotionReport);
     renderAgentDecision(decision, reminderResult);
+    agentChat?.beginReview(lastMotionReport);
     const description = describeReport(report);
     updateObservation(description.title, description.summary);
     document.querySelector("#empty-review").classList.add("hidden");
@@ -622,13 +626,6 @@ confirmSessionButton.addEventListener("click", () => {
   if (!lastMotionReport || !lastAnalysis || lastDecision?.status !== "ready") return;
   const history = readLocalList(HISTORY_KEY);
   const saved = writeLocalList(HISTORY_KEY, saveConfirmedWorkout(history, lastMotionReport));
-  if (lastDecision.memoryProposal) {
-    const memory = readLocalList(MEMORY_KEY);
-    writeLocalList(MEMORY_KEY, saveMemory(memory, {
-      ...lastDecision.memoryProposal, source: "agent-proposal-confirmed", workoutId: lastMotionReport.workoutId,
-    }));
-    renderMemoryManager();
-  }
   memoryStatus.textContent = saved ? "已保存完整动作报告；训练历史和下一次策略已更新。" : "浏览器阻止了本地保存，本次结果仍只在当前页面可见。";
   renderSessionPolicy();
   renderHistory();
@@ -832,5 +829,28 @@ agentChat = initAgentChat({
   getReport: () => lastMotionReport,
   getHistory: () => readLocalList(HISTORY_KEY),
   getReviews: () => readLocalList("fitmind.confirmed-reviews.v1"),
-  onChange: () => { renderMemoryManager(); renderSessionPolicy(); },
+  onChange: () => { renderMemoryManager(); renderSessionPolicy(); renderReflectionHistory(); },
+  onSeek: timestampMs => { video.currentTime = timestampMs / 1000; video.scrollIntoView({ behavior: "smooth", block: "center" }); },
+  onSaveReflection: (reflection, report) => {
+    const records = saveReflection(readLocalList(REFLECTION_KEY), reflection, report);
+    if (!writeLocalList(HISTORY_KEY, saveConfirmedWorkout(readLocalList(HISTORY_KEY), report))) throw new Error("训练报告未能保存，请检查浏览器存储后重试。");
+    if (!writeLocalList(REFLECTION_KEY, records)) { renderHistory(); renderSessionPolicy(); throw new Error("报告已保存，但反馈未能保存，请重试。"); }
+    renderHistory(); renderComparison(report);
+  },
 });
+
+function renderReflectionHistory() {
+  const list = document.querySelector("#reflection-history"); list.replaceChildren();
+  for (const record of readLocalList(REFLECTION_KEY)) {
+    const row = document.createElement("p");
+    row.textContent = `${formatLocalDate(record.savedAt)} · ${record.feedback.text}（这次训练的用户自述） `;
+    const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "删除这次反馈";
+    remove.addEventListener("click", () => {
+      if (writeLocalList(REFLECTION_KEY, readLocalList(REFLECTION_KEY).filter(item => item.workoutId !== record.workoutId))) { agentChat?.clearReview(); renderReflectionHistory(); renderSessionPolicy(); }
+      else document.querySelector("#memory-manager-status").textContent = "删除失败，请检查浏览器存储。";
+    });
+    row.append(remove); list.append(row);
+  }
+  if (!list.childElementCount) list.textContent = "暂无已保存的对话复盘。分析视频后，在对话中反馈并确认保存。";
+}
+renderReflectionHistory();
