@@ -2,6 +2,7 @@ import { analyzeWorkout } from "./fitmind-motion.mjs";
 import { analyzeLocalVideo } from "./fitmind-pose.mjs";
 import { createMotionReport } from "./fitmind-report.mjs";
 import { compareWithPreviousWorkout, saveConfirmedWorkout } from "./fitmind-history.mjs";
+import { answerKnowledgeQuestion } from "./fitmind-rag.mjs";
 import {
   createPostWorkoutDecision,
   createSessionPolicy,
@@ -42,6 +43,14 @@ const comparisonReference = document.querySelector("#comparison-reference");
 const comparisonGrid = document.querySelector("#comparison-grid");
 const historyCount = document.querySelector("#history-count");
 const historyList = document.querySelector("#history-list");
+const ragForm = document.querySelector("#rag-form");
+const ragQuery = document.querySelector("#rag-query");
+const ragResultStatus = document.querySelector("#rag-result-status");
+const ragEvidenceState = document.querySelector("#rag-evidence-state");
+const ragAnswer = document.querySelector("#rag-answer");
+const ragCitations = document.querySelector("#rag-citations");
+const ragTrace = document.querySelector("#rag-trace");
+const ragTraceList = document.querySelector("#rag-trace-list");
 
 const HISTORY_KEY = "fitmind.confirmed-session-history.v1";
 const MEMORY_KEY = "fitmind.confirmed-memory.v1";
@@ -64,6 +73,17 @@ function updateObservation(title, copy) {
   document.querySelector("#observation-copy").textContent = copy;
 }
 
+function resetKnowledgeAnswer() {
+  ragResultStatus.textContent = "WAITING";
+  ragResultStatus.className = "risk-badge risk-muted";
+  ragEvidenceState.textContent = "尚未检索";
+  ragAnswer.textContent = "输入问题后，这里会展示答案、拒答原因和可点击的引用来源。";
+  ragCitations.replaceChildren();
+  ragTraceList.replaceChildren();
+  ragTrace.classList.add("hidden");
+  ragTrace.open = false;
+}
+
 function invalidateReview() {
   lastMotionReport = null;
   lastAnalysis = null;
@@ -78,6 +98,7 @@ function invalidateReview() {
   document.querySelector("#review-feedback").reset();
   document.querySelector("#feedback-status").textContent = "";
   document.querySelector("#question-answer").textContent = "分析完成后，可以在这里询问本次观察。";
+  resetKnowledgeAnswer();
   clearCanvas();
 }
 
@@ -426,6 +447,50 @@ function renderHistory() {
   }
 }
 
+function renderKnowledgeResult(result) {
+  const answered = result.status === "answered";
+  ragResultStatus.textContent = answered ? "GROUNDED" : "REFUSED";
+  ragResultStatus.className = `risk-badge ${answered ? "risk-low" : "risk-muted"}`;
+  ragEvidenceState.textContent = result.answer.includes("本次结构化报告")
+    ? "已结合本次 MotionReport"
+    : answered
+      ? "仅使用知识库依据"
+      : `拒答原因：${result.reasonCode}`;
+  ragAnswer.textContent = result.answer;
+  ragCitations.replaceChildren();
+
+  for (const citation of result.citations) {
+    const item = document.createElement("li");
+    const link = document.createElement("a");
+    link.href = citation.url;
+    link.target = "_blank";
+    link.rel = "noreferrer";
+    link.textContent = `[${citation.index}] ${citation.title}`;
+    const meta = document.createElement("span");
+    meta.textContent = `${citation.publisher} · 核对于 ${citation.reviewedAt}`;
+    item.append(link, meta);
+    ragCitations.appendChild(item);
+  }
+
+  ragTraceList.replaceChildren();
+  for (const match of result.retrieval) {
+    const row = document.createElement("div");
+    const title = document.createElement("b");
+    title.textContent = match.title;
+    const detail = document.createElement("span");
+    detail.textContent = `得分 ${match.score} · 命中：${match.matchedTerms.join("、") || "安全边界"}`;
+    row.append(title, detail);
+    ragTraceList.appendChild(row);
+  }
+  ragTrace.classList.toggle("hidden", result.retrieval.length === 0);
+}
+
+function askKnowledge(query) {
+  const result = answerKnowledgeQuestion({ query, motionReport: lastMotionReport });
+  renderKnowledgeResult(result);
+  document.querySelector("#rag-result").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
 async function runAnalysis() {
   if (analysisRunning || analyzeButton.disabled) return;
   invalidateReview();
@@ -610,6 +675,18 @@ document.querySelector(".question-list").addEventListener("click", (event) => {
       : "本次没有连续达到提醒条件，因此没有触发提醒。单次波动不会直接触发提醒。";
   }
   document.querySelector("#question-answer").textContent = answer;
+});
+
+ragForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  askKnowledge(ragQuery.value);
+});
+
+document.querySelector(".rag-suggestions").addEventListener("click", (event) => {
+  const query = event.target.closest("[data-rag-question]")?.dataset.ragQuestion;
+  if (!query) return;
+  ragQuery.value = query;
+  askKnowledge(query);
 });
 
 function reviewRecord() {

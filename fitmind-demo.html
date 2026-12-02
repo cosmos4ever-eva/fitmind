@@ -19,6 +19,7 @@
     <div class="demo-top-actions">
       <span class="demo-status">本地跟练工作台</span>
       <a href="#review-section">本次复盘</a>
+      <a href="#knowledge-rag">运动知识问答</a>
       <a href="fitmind-video-evaluation.html">真实视频验收</a>
     </div>
   </header>
@@ -173,6 +174,46 @@
         <div class="feedback-actions"><button class="primary-button" type="submit">保存本次复盘</button><button id="download-review" class="ghost-button" type="button">下载复盘记录</button></div>
         <p id="feedback-status" class="feedback-status" role="status"></p>
       </form>
+    </section>
+
+    <section id="knowledge-rag" class="panel knowledge-rag" aria-labelledby="knowledge-rag-title">
+      <div class="panel-top">
+        <div>
+          <span class="panel-label">权威资料检索 · 引用可核对 · 证据不足会拒答</span>
+          <h2 id="knowledge-rag-title">运动知识问答</h2>
+        </div>
+        <span class="risk-badge risk-low">LOCAL RAG</span>
+      </div>
+      <div class="rag-layout">
+        <div>
+          <p class="rag-intro">询问侧卧抬腿、屈膝侧卧动作、训练难度递增或安全边界。涉及“我这次”的问题只会在已有可评分 MotionReport 时回答。</p>
+          <div class="rag-suggestions" aria-label="运动知识快捷问题">
+            <button type="button" data-rag-question="侧卧抬腿动作要注意什么？">侧卧抬腿要注意什么？</button>
+            <button type="button" data-rag-question="如何逐步增加训练难度？">如何逐步增加难度？</button>
+            <button type="button" data-rag-question="我这次动作最应该注意什么？">结合本次报告回答</button>
+          </div>
+          <form id="rag-form" class="rag-form">
+            <label for="rag-query">你的问题</label>
+            <div class="rag-query-row">
+              <input id="rag-query" name="query" type="text" maxlength="180" autocomplete="off" placeholder="例如：侧卧抬腿时身体应该怎么放？" required />
+              <button class="primary-button" type="submit">检索并回答</button>
+            </div>
+          </form>
+          <p class="rag-boundary">当前使用浏览器内词项加权检索与受控模板生成，不调用云端大模型。它不提供疾病诊断、损伤判断或治疗方案。</p>
+        </div>
+        <aside id="rag-result" class="rag-result" aria-live="polite">
+          <div class="rag-result-heading">
+            <span id="rag-result-status" class="risk-badge risk-muted">WAITING</span>
+            <span id="rag-evidence-state">尚未检索</span>
+          </div>
+          <p id="rag-answer">输入问题后，这里会展示答案、拒答原因和可点击的引用来源。</p>
+          <ol id="rag-citations" class="rag-citations"></ol>
+          <details id="rag-trace" class="rag-trace hidden">
+            <summary>查看检索轨迹</summary>
+            <div id="rag-trace-list"></div>
+          </details>
+        </aside>
+      </div>
     </section>
 
     <section id="history-panel" class="panel workout-history" aria-labelledby="history-title">
