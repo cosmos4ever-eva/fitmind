@@ -4,6 +4,8 @@ import { compareWithPreviousWorkout } from "./fitmind-history.mjs";
 import { resolveRepCount } from "./fitmind-memory.mjs";
 
 const SESSION_KEY = "fitmind.agent-session.v1";
+const API_ROOT = globalThis.location?.hostname === "cosmos4ever-eva.github.io"
+  ? "https://fitmind-coach-eva.exquisitemyrtle17.chatgpt.site/api/agent" : "./api/agent";
 export function readAgentSession() {
   try { return activeSession(JSON.parse(sessionStorage.getItem(SESSION_KEY))); }
   catch { return newAgentSession(); }
@@ -96,14 +98,14 @@ export function initAgentChat({ getMemory, setMemory, getReport, getHistory, get
     try {
       if (configured && $("agent-use-model").checked) {
         try {
-          const response = await fetch("./api/agent/chat", { method: "POST", headers: { "Content-Type": "application/json" },
+          const response = await fetch(`${API_ROOT}/chat`, { method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ message, turns: session.turns, memory: getMemory(), session: session.temporary }), signal: AbortSignal.timeout(35000) });
-          if (!response.ok) throw new Error("模型服务暂不可用");
+          if (!response.ok) throw new Error(response.status === 429 ? "请求较频繁，请稍后再试" : "模型服务暂不可用");
           const data = await response.json(); plan = data.plan;
           mode = `模型已调用：${data.model}`;
           lastTrace.push({ tool: "model_plan", model: data.model });
-        } catch {
-          mode = "模型调用失败：本轮已降级为本地有限识别";
+        } catch (error) {
+          mode = `${error.message === "请求较频繁，请稍后再试" ? error.message : "模型调用失败"}：本轮已降级为本地有限识别`;
           lastTrace.push({ tool: "fallback", reason: "model-unavailable" });
         }
       } else mode = "本地模式：有限的偏好识别，未调用大模型";
@@ -128,7 +130,7 @@ export function initAgentChat({ getMemory, setMemory, getReport, getHistory, get
   document.querySelectorAll("[data-agent-example]").forEach(button => button.addEventListener("click", () => {
     $("agent-input").value = button.dataset.agentExample; $("agent-input").focus();
   }));
-  fetch("./api/agent/status", { signal: AbortSignal.timeout(4000) }).then(response => response.ok ? response.json() : {})
+  fetch(`${API_ROOT}/status`, { signal: AbortSignal.timeout(10000) }).then(response => response.ok ? response.json() : {})
     .then(status => { configured = !!status.configured; $("agent-use-model").disabled = !configured;
       mode = configured ? `模型服务已连接：${status.model}` : "本地模式：此页面未连接模型服务"; render(); })
     .catch(() => { $("agent-use-model").disabled = true; mode = "本地模式：此页面未连接模型服务"; render(); });

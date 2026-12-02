@@ -120,3 +120,13 @@ $env:FITMIND_LLM_MODEL = 'your-model'
 公开 GitHub Pages 提供本地有限识别模式，**尚未部署公网模型后端**。真实模型需使用上面的本机入口；两个地址的浏览器存储相互独立。前端仍然是原来的 Web 应用，无需改成 Streamlit。
 
 本次通过真实 DeepSeek 接口及 Edge 浏览器验证临时/长期分流、语义推测确认、刷新、删除、过期和失败降级。该结果是功能联调，不代表大规模记忆准确率评测。
+
+## 云端 Agent 部署
+
+在线完整应用：https://fitmind-coach-eva.exquisitemyrtle17.chatgpt.site/fitmind-demo.html#agent-chat
+
+GitHub Pages 的对话入口调用同一云端 API，无需启动本机服务。云端只接收消息、近期对话与偏好，视频和关键点仍留在浏览器。密钥通过 Sites 的 secret 配置，不进入仓库或构建产物。前文“公网后端尚未部署”描述的是本次部署前的状态。
+
+`cloud/worker.mjs` 复用本机的模型规划与记忆校验模块；`node cloud/build.mjs` 将公开静态资产及 Worker 生成到忽略的 `dist/server/index.js`。云端源代码副本在相邻 `fitmind-cloud` 托管仓库，使用 Sites 标准版本发布流程；GitHub 仓库仍是应用源代码入口。
+
+API 仅允许本站与个人 GitHub Pages 的浏览器来源，限制请求体为32KB。演示限流为每个 Worker 实例、每个IP每分钟6次/同时2次；不是跨实例持久配额或费用上限。服务端失败或限流时前端明确降级，不伪装模型成功。浏览器记忆仍按站点隔离，旧 GitHub Pages 的记忆在原地址继续使用，云端新地址不会自动迁移。

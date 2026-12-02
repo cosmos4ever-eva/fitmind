@@ -190,7 +190,7 @@
       <p id="agent-mode" role="status">正在检测模型服务…</p>
       <p>告诉我今天的安排或你的偏好。我会区分本次要求与长期习惯；推测出的偏好会先问你。</p>
       <label><input id="agent-use-model" type="checkbox" checked> 使用已连接的模型理解对话（仅发送消息、近期对话和偏好，不发送视频与关键点）</label>
-      <p class="agent-local-note">公开演示未托管模型密钥。本机启动 Agent 服务后，可在 <a href="http://127.0.0.1:8787/fitmind-demo.html#agent-chat" target="_blank" rel="noopener">本机 Agent 页面</a> 使用真实模型；未连接时会明确降级。</p>
+      <p class="agent-local-note">在线 Agent 通过云端服务理解对话，密钥只保存在服务端。记忆保存在当前浏览器；视频与关键点不上传。网络异常或请求过于频繁时，会明确提示并使用本地有限识别。</p>
       <div class="feedback-actions">
         <button type="button" data-agent-example="今天只练十分钟，少打断我">今天十分钟</button>
         <button type="button" data-agent-example="以后少打断我">以后少打断</button>
