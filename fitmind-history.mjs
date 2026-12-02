@@ -77,3 +77,16 @@ export function saveConfirmedWorkout(existingHistory = [], report) {
     ...existingHistory.filter((item) => item?.workoutId !== report.workoutId),
   ].slice(0, 20));
 }
+
+// Only compare measured series with a shared exercise, user and known algorithm.
+export function workoutTrend(history = [], reviews = [], anchor = history[0]) {
+  if (!isScoreableReport(anchor)) return [];
+  const version = anchor.provenance?.algorithmVersion;
+  return history.filter(isScoreableReport)
+    .filter(r => r.userId === anchor.userId && r.exerciseId === anchor.exerciseId)
+    .filter(r => version && r.provenance?.algorithmVersion === version)
+    .filter(r => Number.isFinite(Date.parse(r.capturedAt)))
+    .sort((a,b) => Date.parse(a.capturedAt)-Date.parse(b.capturedAt))
+    .map(r => ({workoutId:r.workoutId, capturedAt:r.capturedAt, count:resolveRepCount(r,reviews),
+      retention:r.metrics.amplitudeRetentionPercent, drift:r.metrics.maxTorsoDriftDegrees}));
+}

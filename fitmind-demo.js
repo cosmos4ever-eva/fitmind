@@ -6,7 +6,7 @@ import { analyzeWorkout } from "./fitmind-motion.mjs";
 import { analyzeLocalVideo } from "./fitmind-pose.mjs";
 import { createMotionReport } from "./fitmind-report.mjs";
 import { createReviewRecord } from "./fitmind-review.mjs";
-import { compareWithPreviousWorkout, saveConfirmedWorkout } from "./fitmind-history.mjs";
+import { compareWithPreviousWorkout, saveConfirmedWorkout, workoutTrend } from "./fitmind-history.mjs";
 import { answerKnowledgeQuestion } from "./fitmind-rag.mjs";
 import { answerWithEmbeddings, cancelEmbedding } from "./fitmind-embedding.mjs";
 import {
@@ -453,7 +453,22 @@ function renderHistory() {
     historyList.appendChild(empty);
     return;
   }
-  for (const report of reports.slice(0, 5)) {
+  const trend = workoutTrend(reports, readLocalList("fitmind.confirmed-reviews.v1"));
+  const trendBox = document.createElement("div"); trendBox.className = "trace-empty";
+  if (trend.length < 2) trendBox.textContent = "至少保存两次同动作、同算法版本的报告后，显示趋势。";
+  else {
+    const first = trend[0], last = trend.at(-1);
+    trendBox.textContent = `同动作、同算法版本的 ${trend.length} 次记录：次数 ${first.count.value} → ${last.count.value}；幅度保留 ${first.retention}% → ${last.retention}%；躯干漂移 ${first.drift}° → ${last.drift}°。次数增加不代表动作质量改善；拍摄角度也会影响模型指标。`;
+    const table = document.createElement("table"); table.className = "history-trend";
+    const caption = table.createCaption(); caption.textContent = "从早到晚的训练趋势（次数采用最新纠正，其余为模型估计）";
+    const head = table.createTHead().insertRow();
+    for (const label of ["训练时间", "次数", "幅度保留", "躯干漂移"]) {const th = document.createElement("th"); th.scope = "col"; th.textContent = label; head.append(th);}
+    const body = table.createTBody();
+    for (const point of trend) {const row = body.insertRow(); for (const value of [formatLocalDate(point.capturedAt), `${point.count.value} (${point.count.source === "user-confirmed" ? "已纠正" : "预测"})`, `${point.retention}%`, `${point.drift}°`]) row.insertCell().textContent = value;}
+    trendBox.append(table);
+  }
+  historyList.append(trendBox);
+  for (const report of reports) {
     const row = document.createElement("article");
     row.className = "history-row";
     const date = document.createElement("time");
@@ -464,7 +479,31 @@ function renderHistory() {
     summary.textContent = `${count.value} 次（${count.source === "user-confirmed" ? "用户确认" : "模型预测"}，原始 ${count.original}） · 幅度保留 ${report.metrics.amplitudeRetentionPercent}% · 躯干漂移 ${report.metrics.maxTorsoDriftDegrees}°`;
     const badge = document.createElement("b");
     badge.textContent = "已确认";
-    row.append(date, summary, badge);
+    const details = document.createElement("details");
+    const toggle = document.createElement("summary"); toggle.textContent = "查看依据与纠正次数";
+    const evidence = document.createElement("p");
+    evidence.textContent = `动作：${report.exerciseId}；算法：${report.provenance?.algorithmVersion || "未记录"}；报告：${report.workoutId}。原始视频不保存在历史中。`;
+    const form = document.createElement("form"); form.className = "history-correction";
+    const label = document.createElement("label"); label.textContent = "实际完成次数 ";
+    const input = document.createElement("input"); input.type = "number"; input.min = "0"; input.max = "999"; input.step = "1"; input.required = true; input.value = count.value; label.append(input);
+    const save = document.createElement("button"); save.type = "submit"; save.className = "ghost-button"; save.textContent = "保存纠正";
+    const message = document.createElement("p"); message.setAttribute("role", "status");
+    form.append(label, save);
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      const key = "fitmind.confirmed-reviews.v1";
+      try {
+        const existing = readLocalList(key);
+        const prior = existing.find(r => r.report?.workoutId === report.workoutId);
+        const record = createReviewRecord({report, actualCount:input.value});
+        if (prior) {record.feedback = prior.feedback; record.correction.events = prior.correction?.events || []; record.correction.durationSeconds = prior.correction?.durationSeconds;}
+        if (!writeLocalList(key, [record, ...existing.filter(r => r.report?.workoutId !== report.workoutId)].slice(0,20))) {message.textContent = "未能保存，请检查浏览器存储设置。"; return;}
+        renderHistory(); renderSessionPolicy(); renderSavedReviews();
+        if (lastMotionReport) renderComparison(lastMotionReport);
+      } catch(error) { message.textContent = error.message; }
+    });
+    details.append(toggle, evidence, form, message);
+    row.append(date, summary, badge, details);
     historyList.appendChild(row);
   }
 }

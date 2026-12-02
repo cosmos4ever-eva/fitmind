@@ -111,3 +111,18 @@ test("stores complete confirmed reports idempotently and keeps the newest twenty
   assert.equal(replayed.filter((item) => item.workoutId === "current").length, 1);
   assert.equal(replayed.every((item) => item.schemaVersion === "motion-report/v1"), true);
 });
+import { workoutTrend } from '../fitmind-history.mjs';
+test('trend excludes other users, exercises, versions and invalid dates; respects corrections', () => {
+  const a=report({workoutId:'a',capturedAt:'2026-11-29T10:00:00Z'});
+  const b=report({workoutId:'b',capturedAt:'2026-11-30T10:00:00Z'});
+  const wrongUser={...a,userId:'other'};
+  const wrongExercise={...a,exerciseId:'other'};
+  const wrongVersion={...a,provenance:{algorithmVersion:'other'}};
+  const badDate={...a,capturedAt:'invalid'};
+  const reviews=[{schemaVersion:'fitmind-review/v2',report:a,correction:{source:'user',actualRepCount:15},recordedAt:'2026-12-01T00:00:00Z'}];
+  const series=workoutTrend([b,wrongUser,wrongExercise,wrongVersion,badDate,a],reviews,b);
+  assert.deepEqual(series.map(p=>p.workoutId),['a','b']);
+  assert.equal(series[0].count.value,15);
+  assert.equal(series[0].count.original,8);
+  assert.equal(workoutTrend([{...a,provenance:{}}]).length,0);
+});
