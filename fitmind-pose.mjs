@@ -4,107 +4,77 @@ const SDK_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/+esm
 const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm";
 const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
 const SAMPLE_INTERVAL_MS = 180;
-const ANALYSIS_PLAYBACK_RATE = 4;
-
-let landmarkerPromise;
-
 async function createLandmarker() {
   const { FilesetResolver, PoseLandmarker } = await import(SDK_URL);
   const vision = await FilesetResolver.forVisionTasks(WASM_URL);
   const options = {
-    baseOptions: { modelAssetPath: MODEL_URL, delegate: "GPU" },
+    baseOptions: { modelAssetPath: MODEL_URL, delegate: "CPU" },
     runningMode: "VIDEO",
     numPoses: 1,
     minPoseDetectionConfidence: 0.5,
     minPosePresenceConfidence: 0.5,
     minTrackingConfidence: 0.5,
   };
-  try {
-    return await PoseLandmarker.createFromOptions(vision, options);
-  } catch (gpuError) {
-    console.warn("FitMind: GPU delegate unavailable, falling back to CPU.", gpuError);
-    return PoseLandmarker.createFromOptions(vision, {
-      ...options,
-      baseOptions: { modelAssetPath: MODEL_URL, delegate: "CPU" },
-    });
-  }
+  return PoseLandmarker.createFromOptions(vision, options);
 }
 
-function getLandmarker() {
-  landmarkerPromise ??= createLandmarker();
-  return landmarkerPromise;
-}
-
-function restoreVideo(video) {
+// Analyze decoded frames at fixed video timestamps, independent of playback speed.
+export async function analyzeVideoFrames(video, landmarker, callbacks = {}) {
+  const samples = [];
   video.pause();
-  video.playbackRate = 1;
-  video.currentTime = 0;
+  video.muted = true;
+  for (let timestampMs = 0; timestampMs < Math.floor(video.duration * 1000); timestampMs += SAMPLE_INTERVAL_MS) {
+    if (callbacks.signal?.aborted) throw new DOMException("分析已取消。", "AbortError");
+    await seekFrame(video, timestampMs / 1000, callbacks.signal);
+    if (callbacks.signal?.aborted) throw new DOMException("分析已取消。", "AbortError");
+    const landmarks = landmarker.detectForVideo(video, timestampMs).landmarks?.[0];
+    const sample = landmarks ? sampleFromLandmarks(landmarks, timestampMs) : null;
+    // Missing detections must remain in the visibility denominator.
+    samples.push(sample ?? {
+      timestampMs, torsoAngle: Number.NaN,
+      left: { kneeAngle: Number.NaN, lift: Number.NaN, visibility: 0 },
+      right: { kneeAngle: Number.NaN, lift: Number.NaN, visibility: 0 },
+    });
+    callbacks.onLandmarks?.(landmarks ?? null, timestampMs);
+    callbacks.onProgress?.(Math.min(1, (timestampMs + SAMPLE_INTERVAL_MS) / (video.duration * 1000)));
+  }
+  return samples;
+}
+
+function seekFrame(video, seconds, signal) {
+  if (Math.abs(video.currentTime - seconds) < 0.00001 && video.readyState >= 2 && !video.seeking) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const finish = (error) => {
+      clearTimeout(timer);
+      video.removeEventListener("seeked", onSeeked);
+      video.removeEventListener("error", onError);
+      signal?.removeEventListener("abort", onAbort);
+      if (error) reject(error); else resolve();
+    };
+    const onSeeked = () => finish();
+    const onError = () => finish(new Error("无法读取视频帧，请重试或更换视频格式。"));
+    const onAbort = () => finish(new DOMException("分析已取消。", "AbortError"));
+    const timer = setTimeout(onError, 15000);
+    video.addEventListener("seeked", onSeeked);
+    video.addEventListener("error", onError);
+    signal?.addEventListener("abort", onAbort, { once: true });
+    if (signal?.aborted) return onAbort();
+    try { video.currentTime = seconds; } catch (error) { finish(error); }
+  });
 }
 
 export async function analyzeLocalVideo(video, callbacks = {}) {
-  if (!Number.isFinite(video.duration) || video.duration <= 0) {
-    throw new Error("视频尚未加载完成。");
+  if (!Number.isFinite(video.duration) || video.duration <= 0) throw new Error("视频尚未加载完成。");
+  if (video.duration > 60.5) throw new Error("暂时只分析 60 秒以内的视频，请先截取一个动作片段。");
+  // MediaPipe VIDEO timestamps must increase within one instance. A fresh
+  // instance also prevents tracking state leaking into the next workout.
+  const landmarker = await createLandmarker();
+  try {
+    return await analyzeVideoFrames(video, landmarker, callbacks);
+  } finally {
+    landmarker.close();
+    video.pause();
+    video.playbackRate = 1;
+    video.currentTime = 0;
   }
-  if (video.duration > 60.5) {
-    throw new Error("v0.1 暂时只分析 60 秒以内的视频，请先截取一个动作片段。");
-  }
-
-  const landmarker = await getLandmarker();
-  const samples = [];
-  let lastSampleMs = -Infinity;
-  let animationFrame = null;
-  let settled = false;
-
-  video.pause();
-  video.currentTime = 0;
-  video.muted = true;
-  video.playbackRate = ANALYSIS_PLAYBACK_RATE;
-
-  return new Promise((resolve, reject) => {
-    const finish = (error) => {
-      if (settled) return;
-      settled = true;
-      if (animationFrame !== null) cancelAnimationFrame(animationFrame);
-      restoreVideo(video);
-      if (error) reject(error);
-      else resolve(samples);
-    };
-
-    const tick = () => {
-      try {
-        if (callbacks.signal?.aborted) {
-          finish(new DOMException("分析已取消。", "AbortError"));
-          return;
-        }
-        const timestampMs = Math.round(video.currentTime * 1000);
-        if (video.readyState >= 2 && timestampMs - lastSampleMs >= SAMPLE_INTERVAL_MS) {
-          const result = landmarker.detectForVideo(video, timestampMs);
-          const landmarks = result.landmarks?.[0];
-          if (landmarks) {
-            const sample = sampleFromLandmarks(landmarks, timestampMs);
-            if (sample) samples.push(sample);
-            callbacks.onLandmarks?.(landmarks, timestampMs);
-          } else {
-            callbacks.onLandmarks?.(null, timestampMs);
-          }
-          lastSampleMs = timestampMs;
-          callbacks.onProgress?.(Math.min(1, video.currentTime / video.duration));
-        }
-        if (video.ended || video.currentTime >= video.duration - 0.04) {
-          finish();
-          return;
-        }
-        animationFrame = requestAnimationFrame(tick);
-      } catch (error) {
-        finish(error);
-      }
-    };
-
-    video.play()
-      .then(() => {
-        callbacks.onProgress?.(0);
-        animationFrame = requestAnimationFrame(tick);
-      })
-      .catch(finish);
-  });
 }

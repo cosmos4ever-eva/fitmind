@@ -1,6 +1,6 @@
 const SCHEMA_VERSION = "motion-report/v1";
 const EXERCISE_ID = "side-lying-tuck-lift-return";
-const ALGORITHM_VERSION = "0.3.0";
+const ALGORITHM_VERSION = "0.3.1";
 const STATUSES = new Set(["ready", "insufficient-visibility", "insufficient-motion"]);
 const REFUSAL_MESSAGES = Object.freeze({
   "insufficient-visibility": "髋、膝和脚踝的稳定可见帧不足一半",

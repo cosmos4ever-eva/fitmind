@@ -524,7 +524,7 @@ async function runAnalysis() {
         drawPose(landmarks);
       },
     });
-    addTrace("03", "关键点采样完成", `获得 ${samples.length} 个有效姿态帧；开始识别动作循环。`);
+    addTrace("03", "关键点采样完成", `获得 ${samples.length} 个采样帧（含未检出帧）；开始识别动作循环。`);
     const report = analyzeWorkout(samples);
     const policy = currentSessionPolicy();
     const reminderResult = evaluateReminderPolicy({
