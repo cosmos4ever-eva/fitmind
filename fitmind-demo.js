@@ -742,6 +742,7 @@ function renderSavedReviews() {
   const container = document.querySelector("#saved-reviews");
   container.replaceChildren();
   const records = readLocalList("fitmind.confirmed-reviews.v1");
+  container.classList.toggle("hidden", records.length === 0);
   if (!records.length) return;
   const title = document.createElement("h3"); title.textContent = "已保存的复盘纠正"; container.append(title);
   for (const record of records) {
