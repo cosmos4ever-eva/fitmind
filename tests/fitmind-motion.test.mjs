@@ -3,6 +3,18 @@ import test from "node:test";
 
 import { analyzeWorkout, sampleFromLandmarks } from "../fitmind-motion.mjs";
 
+test("trunk drift stays small across the atan2 angle boundary", () => {
+  const samples = [frame(0, 90, -0.1)];
+  [176, -179, 172].forEach((torso, index) => {
+    const start = index * 1200;
+    samples.push(frame(start + 600, 174, 1, torso), frame(start + 1200, 90, -0.1, torso));
+  });
+  const report = analyzeWorkout(samples);
+  assert.equal(report.repCount, 3);
+  assert.equal(report.maxTorsoDriftDegrees, 5);
+  assert.ok(!report.reviewMoments.some(moment => moment.kind === "torso-drift"));
+});
+
 function frame(timestampMs, kneeAngle, lift, torsoAngle = 0, visibility = 0.95) {
   return {
     timestampMs,
@@ -11,6 +23,48 @@ function frame(timestampMs, kneeAngle, lift, torsoAngle = 0, visibility = 0.95) 
     right: { kneeAngle: 92, lift: -0.15, visibility: 0.9 },
   };
 }
+
+test("separates shallow returns without requiring a fixed fraction of the previous rise", () => {
+  const samples = [0, 0.4, 1, 0.9, 0.65, 0.8, 1.1, 0.8, 0.5]
+    .map((lift, i) => frame(i * 300, 170, lift));
+  const result = analyzeWorkout(samples);
+  assert.equal(result.repCount, 2);
+  assert.deepEqual(result.reps.map(r => r.peakTimestampMs), [600, 1800]);
+});
+
+test("does not split a repetition at a brief internal tracking bump", () => {
+  const samples = [0, 0.25, 0.5, 0.8, 1, 0.9, 0.5, 0.3,
+    0.56, 0.83, 0.76, 0.48, 0.65, 0.76, 0.78, 0.8, 0.45, 0.05]
+    .map((lift, i) => frame(i * 180, 170, lift));
+  const result = analyzeWorkout(samples);
+  assert.equal(result.repCount, 2);
+  assert.ok(result.reps[0].peakTimestampMs >= 540 && result.reps[0].peakTimestampMs <= 900);
+  assert.ok(result.reps[1].peakTimestampMs >= 2340 && result.reps[1].peakTimestampMs <= 2700);
+});
+
+test("counts lift-return cycles even when the projected knee never reaches 125 degrees", () => {
+  const samples = [frame(0, 150, 0.8)];
+  [1.8, 1.5, 1.4, 1.7].forEach((peak, index) => {
+    const t = index * 2000;
+    samples.push(frame(t + 500, 160, 1.1), frame(t + 1000, 175, peak),
+      frame(t + 1500, 160, 1.1), frame(t + 2000, 150, 0.8));
+  });
+  assert.equal(analyzeWorkout(samples).repCount, 4);
+});
+
+test("does not count stationary jitter, an unfinished rise, or a rapid spike", () => {
+  for (const samples of [
+    Array.from({ length: 30 }, (_, i) => frame(i * 180, 170, 1 + (i % 2) * 0.03)),
+    [frame(0, 90, 0), frame(500, 160, 0.5), frame(1000, 175, 1)],
+    [frame(0, 90, 0), frame(100, 175, 1), frame(200, 90, 0)],
+  ]) assert.equal(analyzeWorkout(samples).repCount, 0);
+});
+
+test("does not join movements across a long tracking gap", () => {
+  const samples = [frame(0, 90, 0), frame(500, 175, 1),
+    frame(1000, 170, 0.9, 0, 0.1), frame(5000, 90, 0)];
+  assert.equal(analyzeWorkout(samples).repCount, 0);
+});
 
 test("counts complete tuck, lift, and return cycles", () => {
   const samples = [

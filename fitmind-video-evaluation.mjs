@@ -7,6 +7,35 @@ function finiteTimes(values = []) {
   return values.filter(Number.isFinite).sort((left, right) => left - right);
 }
 
+// One-to-one event matching prevents a missed repetition and a duplicate
+// repetition from cancelling each other in a total-count-only comparison.
+export function compareRepPeaks(expectedTimes, predictedTimes, toleranceMs = 750) {
+  if (!Array.isArray(expectedTimes) || !Array.isArray(predictedTimes) ||
+      ![...expectedTimes, ...predictedTimes].every(Number.isFinite) ||
+      !Number.isFinite(toleranceMs) || toleranceMs < 0) {
+    throw new TypeError("Peak times and non-negative tolerance must be finite");
+  }
+  const expected = finiteTimes(expectedTimes), predicted = finiteTimes(predictedTimes);
+  const matches = [], missedTimes = [], extraTimes = [];
+  let i = 0, j = 0;
+  while (i < expected.length && j < predicted.length) {
+    if (predicted[j] < expected[i] - toleranceMs) extraTimes.push(predicted[j++]);
+    else if (predicted[j] > expected[i] + toleranceMs) missedTimes.push(expected[i++]);
+    else matches.push(Object.freeze({ expectedMs: expected[i++], predictedMs: predicted[j++] }));
+  }
+  missedTimes.push(...expected.slice(i));
+  extraTimes.push(...predicted.slice(j));
+  return Object.freeze({
+    matches: Object.freeze(matches),
+    missedTimes: Object.freeze(missedTimes),
+    extraTimes: Object.freeze(extraTimes),
+    maeMs: matches.length ? Math.round(matches.reduce((sum, pair) =>
+      sum + Math.abs(pair.expectedMs - pair.predictedMs), 0) / matches.length) : null,
+    pass: missedTimes.length === 0 && extraTimes.length === 0,
+    toleranceMs,
+  });
+}
+
 function compareReviewMoments(groundTruthTimes, predictedTimes) {
   if (!groundTruthTimes.length) return { maeMs: null, countMatches: predictedTimes.length === 0 };
   if (groundTruthTimes.length !== predictedTimes.length) return { maeMs: null, countMatches: false };

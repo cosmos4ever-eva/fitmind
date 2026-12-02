@@ -337,8 +337,8 @@ function describeReport(report) {
     ? "同时观察到躯干方向变化，建议回看对应时间点。"
     : "躯干方向相对前段基线较稳定。";
   return {
-    title: `识别到 ${report.repCount} 次完整动作`,
-    summary: `${amplitudeText}${stabilityText}这些结果描述的是画面中的动作变化，不代表医学或肌肉发力判断。`,
+    title: `识别到 ${report.repCount} 次抬起—回落循环`,
+    summary: `${amplitudeText}${stabilityText}计数来自画面中的抬起与回落，不代表每次屈膝到位或动作合格；也不代表医学或肌肉发力判断。`,
     badge: "LOCAL RESULT",
     badgeClass: "risk-low",
   };

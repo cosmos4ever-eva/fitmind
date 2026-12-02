@@ -77,51 +77,58 @@ function median(values) {
 }
 
 function segmentReps(samples, side) {
-  const valid = usable(samples, side);
-  const lifts = valid.map((sample) => sample[side].lift);
-  const kneeAngles = valid.map((sample) => sample[side].kneeAngle);
-  const lowLift = percentile(lifts, 0.25);
-  const highLift = percentile(lifts, 0.7);
-  const tuckKnee = Math.min(125, percentile(kneeAngles, 0.35) + 8);
-  const extendKnee = Math.max(145, percentile(kneeAngles, 0.7));
-  const returnLift = lowLift + Math.max(0.08, (highLift - lowLift) * 0.25);
-
+  const raw = usable(samples, side);
+  // Offline, centered median filter removes isolated tracking bumps at the
+  // 180ms extraction cadence. Never smooth across gaps or sparse samples.
+  const valid = raw.map((sample, index) => {
+    const before = raw[index - 1], after = raw[index + 1];
+    if (!before || !after || sample.timestampMs <= before.timestampMs ||
+        after.timestampMs <= sample.timestampMs ||
+        sample.timestampMs - before.timestampMs > 220 ||
+        after.timestampMs - sample.timestampMs > 220) return sample;
+    const lift = median([before[side].lift, sample[side].lift, after[side].lift]);
+    return { ...sample, [side]: { ...sample[side], lift } };
+  });
+  // Use a noise floor plus signal range, rather than a fraction of the
+  // preceding rise: a deep starting trough must not merge later repetitions.
+  const lifts = valid.map(sample => sample[side].lift);
+  const excursion = Math.max(0.15, (percentile(lifts, 0.9) - percentile(lifts, 0.1)) * 0.15);
   const reps = [];
-  let state = "waiting-for-tuck";
-  let startTimestampMs = null;
+  let trough = null;
   let peak = null;
-
+  let previous = null;
   for (const sample of valid) {
-    const leg = sample[side];
-    const tucked = leg.kneeAngle <= tuckKnee && leg.lift <= returnLift;
-    const extended = leg.kneeAngle >= extendKnee && leg.lift >= highLift;
-
-    if (state === "waiting-for-tuck" && tucked) {
-      startTimestampMs = sample.timestampMs;
-      state = "waiting-for-lift";
+    if (!previous || sample.timestampMs - previous.timestampMs > 1000 ||
+        sample.timestampMs <= previous.timestampMs) {
+      trough = sample;
+      peak = null;
+    }
+    previous = sample;
+    const lift = sample[side].lift;
+    if (!peak) {
+      if (lift < trough[side].lift) trough = sample;
+      if (lift - trough[side].lift >= excursion) peak = sample;
       continue;
     }
-    if (state === "waiting-for-lift" && extended) {
-      peak = sample;
-      state = "waiting-for-return";
-      continue;
+    if (lift > peak[side].lift) peak = sample;
+    if (peak[side].lift - lift < excursion) continue;
+    // A complete rise and return must have temporal support. A one-frame
+    // spike, tracking gap, or incomplete rise must not become a repetition.
+    if (peak.timestampMs - trough.timestampMs >= 250 &&
+        sample.timestampMs - peak.timestampMs >= 180 &&
+        sample.timestampMs - trough.timestampMs >= 600 &&
+        peak[side].kneeAngle >= 145 && peak[side].lift > 0) {
+      reps.push({
+        startTimestampMs: trough.timestampMs,
+        peakTimestampMs: peak.timestampMs,
+        endTimestampMs: sample.timestampMs,
+        peakLift: peak[side].lift,
+        peakKneeAngle: peak[side].kneeAngle,
+        peakTorsoAngle: peak.torsoAngle,
+      });
     }
-    if (state === "waiting-for-return") {
-      if (!peak || leg.lift > peak[side].lift) peak = sample;
-      if (tucked && peak) {
-        reps.push({
-          startTimestampMs,
-          peakTimestampMs: peak.timestampMs,
-          endTimestampMs: sample.timestampMs,
-          peakLift: peak[side].lift,
-          peakKneeAngle: peak[side].kneeAngle,
-          peakTorsoAngle: peak.torsoAngle,
-        });
-        startTimestampMs = sample.timestampMs;
-        peak = null;
-        state = "waiting-for-lift";
-      }
-    }
+    trough = sample;
+    peak = null;
   }
   return reps;
 }
@@ -150,7 +157,9 @@ export function analyzeWorkout(samples) {
   const mostUnstableRep = baselineTorsoAngle === null
     ? null
     : reps.reduce((mostUnstable, rep, index) => {
-        const drift = Math.abs(rep.peakTorsoAngle - baselineTorsoAngle);
+        // atan2 wraps at +/-180 degrees; compare the shortest angular distance.
+        const delta = rep.peakTorsoAngle - baselineTorsoAngle;
+        const drift = Math.abs(((delta + 540) % 360) - 180);
         return !mostUnstable || drift > mostUnstable.drift ? { rep, index, drift } : mostUnstable;
       }, null);
   const maxTorsoDriftDegrees = mostUnstableRep ? Math.round(mostUnstableRep.drift) : null;
