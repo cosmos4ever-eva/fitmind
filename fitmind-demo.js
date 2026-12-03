@@ -6,7 +6,7 @@ import { analyzeWorkout } from "./fitmind-motion.mjs";
 import { analyzeLocalVideo } from "./fitmind-pose.mjs";
 import { createMotionReport } from "./fitmind-report.mjs";
 import { createReviewRecord } from "./fitmind-review.mjs";
-import { describeMotionReport } from "./fitmind-review-copy.mjs";
+import { describeMotionReport } from "./fitmind-review-copy.mjs?v=20261203-3";
 import { compareWithPreviousWorkout, saveConfirmedWorkout, workoutTrend } from "./fitmind-history.mjs";
 import { answerKnowledgeQuestion } from "./fitmind-rag.mjs";
 import { answerWithEmbeddings, cancelEmbedding } from "./fitmind-embedding.mjs";
