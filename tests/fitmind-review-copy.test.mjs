@@ -10,10 +10,12 @@ test("turns stable motion metrics into plain-language takeaways", () => {
     maxTorsoDriftDegrees: 4,
   });
 
-  assert.equal(copy.title, "这次动作整体保持得比较稳定");
+  assert.equal(copy.title, "这次练习整体稳定，可以作为个人基线");
   assert.equal(copy.badge, "分析完成");
   assert.match(copy.takeaways[0].title, /15 次/);
-  assert.match(copy.takeaways[1].title, /基本保持/);
+  assert.match(copy.takeaways[1].title, /保持稳定/);
+  assert.equal(copy.summary, "");
+  assert.equal("body" in copy.takeaways[0], false);
   assert.match(copy.nextStep, /个人基线/);
 });
 
@@ -25,11 +27,11 @@ test("prioritizes review when amplitude or torso direction changes", () => {
     maxTorsoDriftDegrees: 11,
   });
 
-  assert.equal(copy.title, "后半段抬腿高度明显下降，上半身移动也增多");
-  assert.match(copy.summary, /最值得关注的两个变化/);
-  assert.match(copy.takeaways[1].title, /下降得比较明显/);
-  assert.match(copy.takeaways[2].title, /变化比较明显/);
-  assert.match(copy.nextStep, /优先回看后半段/);
+  assert.equal(copy.title, "后半程动作一致性下降，建议先放慢节奏");
+  assert.equal(copy.summary, "");
+  assert.match(copy.takeaways[1].title, /明显下降/);
+  assert.match(copy.takeaways[2].title, /稳定性需要留意/);
+  assert.match(copy.nextStep, /减少次数/);
 });
 
 test("states the single most important change in the main conclusion", () => {
@@ -46,10 +48,10 @@ test("states the single most important change in the main conclusion", () => {
     maxTorsoDriftDegrees: 10,
   });
 
-  assert.equal(amplitude.title, "后半段抬腿高度略有下降");
-  assert.match(amplitude.summary, /最主要的变化/);
-  assert.equal(torso.title, "上半身有几次明显移动");
-  assert.match(torso.summary, /最主要的变化/);
+  assert.equal(amplitude.title, "后半程动作幅度开始变小，需要留意");
+  assert.equal(amplitude.summary, "");
+  assert.equal(torso.title, "这次最需要注意的是上半身稳定性");
+  assert.equal(torso.summary, "");
 });
 
 test("explains refusal states without exposing technical scores", () => {

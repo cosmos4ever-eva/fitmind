@@ -328,12 +328,17 @@ function renderReport(report) {
   resultStatus.className = `risk-badge ${description.badgeClass}`;
   reviewTitle.textContent = description.title;
   reviewSummary.textContent = description.summary;
+  reviewSummary.classList.toggle("hidden", !description.summary);
   document.querySelector("#review-next-step").textContent = description.nextStep;
   const takeaways = document.querySelector("#review-takeaways");
   takeaways.replaceChildren();
   for (const takeaway of description.takeaways) {
     const item = document.createElement("article");
-    item.innerHTML = `<span>${takeaway.label}</span><h3>${takeaway.title}</h3><p>${takeaway.body}</p>`;
+    const label = document.createElement("span");
+    const title = document.createElement("h3");
+    label.textContent = takeaway.label;
+    title.textContent = takeaway.title;
+    item.append(label, title);
     takeaways.appendChild(item);
   }
   document.querySelector("#measurement-details").classList.toggle("hidden", report.status !== "ready");

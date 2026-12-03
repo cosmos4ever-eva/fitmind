@@ -27,59 +27,44 @@ export function describeMotionReport(report) {
   const hasTorsoChange = report.maxTorsoDriftDegrees >= 8;
 
   const amplitudeTitle = hasClearAmplitudeDrop
-    ? "后半段抬腿高度下降得比较明显"
+    ? "后半程抬腿幅度明显下降"
     : hasSomeAmplitudeDrop
-      ? "后半段抬腿高度有一些下降"
-      : "后半段抬腿高度基本保持住了";
-
-  const amplitudeBody = hasClearAmplitudeDrop || hasSomeAmplitudeDrop
-    ? "这是和你自己前半段的动作相比，不是和教练或标准动作相比。可以回看标记片段，确认是否符合你的体感。"
-    : "从画面中看，后半段与前半段比较接近，没有出现明显的连续下降。";
+      ? "后半程抬腿幅度略有下降"
+      : "后半程抬腿幅度保持稳定";
 
   const stabilityTitle = hasTorsoChange
-    ? "有几次上半身朝向变化比较明显"
-    : "上半身朝向整体比较稳定";
+    ? "上半身稳定性需要留意"
+    : "上半身整体保持稳定";
 
-  const stabilityBody = hasTorsoChange
-    ? "这可能来自身体移动，也可能受到机位影响。系统只提示变化，不判断动作是否正确。"
-    : "系统没有看到持续、明显的躯干方向变化。";
-
-  let conclusionTitle = "这次动作整体保持得比较稳定";
-  let conclusionSummary = "从这段视频能看到的动作来看，前后段没有出现明显变化。";
-  let nextStep = "如果你的体感也正常，可以确认并保存这次复盘，作为以后比较的个人基线。";
+  let conclusionTitle = "这次练习整体稳定，可以作为个人基线";
+  let nextStep = "如果体感也正常，可以把这次复盘保存为个人基线。以后训练时，FitMind 会用它比较动作是否发生变化。";
 
   if ((hasClearAmplitudeDrop || hasSomeAmplitudeDrop) && hasTorsoChange) {
-    conclusionTitle = hasClearAmplitudeDrop
-      ? "后半段抬腿高度明显下降，上半身移动也增多"
-      : "后半段抬腿高度略有下降，上半身移动也增多";
-    conclusionSummary = "这是本次最值得关注的两个变化。它们都来自画面比较，需要结合体感确认是否真的需要调整。";
-    nextStep = "优先回看后半段的标记片段，确认高度下降和上半身移动是同时发生，还是由拍摄角度造成。";
+    conclusionTitle = "后半程动作一致性下降，建议先放慢节奏";
+    nextStep = "回看后半段的标记片段。如果高度下降和上半身移动同时出现，下次可以放慢节奏或减少次数。";
   } else if (hasClearAmplitudeDrop || hasSomeAmplitudeDrop) {
     conclusionTitle = hasClearAmplitudeDrop
-      ? "后半段抬腿高度明显下降"
-      : "后半段抬腿高度略有下降";
-    conclusionSummary = "这是本次最主要的变化：画面中的后半段抬腿高度低于前半段，但不代表动作不合格。";
-    nextStep = "优先回看后半段的标记片段，确认这是否符合你的疲劳感受，还是来自主动调整或拍摄角度。";
+      ? "后半程维持动作幅度有些吃力"
+      : "后半程动作幅度开始变小，需要留意";
+    nextStep = "回看后半段的标记片段。如果当时也感到吃力，下次可以放慢节奏或适当减少次数。";
   } else if (hasTorsoChange) {
-    conclusionTitle = "上半身有几次明显移动";
-    conclusionSummary = "这是本次最主要的变化：画面中的上半身朝向出现了几次较明显的改变。";
-    nextStep = "优先回看标记片段，确认这是身体移动还是机位变化，再决定下次是否需要调整。";
+    conclusionTitle = "这次最需要注意的是上半身稳定性";
+    nextStep = "先回看标记片段，排除机位变化。如果确实是身体移动，下次放慢节奏，尽量保持躯干朝向不变。";
   }
 
   return {
     title: conclusionTitle,
-    summary: conclusionSummary,
+    summary: "",
     nextStep,
     badge: "分析完成",
     badgeClass: "risk-low",
     takeaways: [
       {
-        label: "动作完成情况",
-        title: `画面中识别到 ${report.repCount} 次完整动作`,
-        body: "这里的完整动作指系统看到了抬起和回落的连续过程，不代表动作已经达到专业标准。",
+        label: "动作次数",
+        title: `本次完成 ${report.repCount} 次`,
       },
-      { label: "后半段表现", title: amplitudeTitle, body: amplitudeBody },
-      { label: "身体稳定性", title: stabilityTitle, body: stabilityBody },
+      { label: "后半程", title: amplitudeTitle },
+      { label: "上半身", title: stabilityTitle },
     ],
   };
 }
