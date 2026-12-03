@@ -17,12 +17,10 @@
   <header class="demo-topbar">
     <a class="demo-brand" href="fitmind-demo.html"><span class="brand-mark">f</span><span>FITMIND</span></a>
     <div class="demo-top-actions">
-      <span class="demo-status">本地跟练工作台</span>
+      <span class="demo-status">本地视频复盘</span>
+      <a href="#start-review">开始复盘</a>
+      <a href="#toolbox">更多功能</a>
       <a href="https://cosmos4ever-eva.github.io/">个人主页</a>
-      <a href="#review-section">本次复盘</a>
-      <a href="#knowledge-rag">运动知识问答</a>
-      <a href="fitmind-rag-evaluation.html">RAG 评测</a>
-      <a href="fitmind-video-evaluation.html">真实视频验收</a>
     </div>
   </header>
 
@@ -30,8 +28,9 @@
     <section class="demo-heading motion-heading">
       <div>
         <p class="eyebrow">MOVE. NOTICE. REFLECT.</p>
-        <h1>每一次练习，<em>都更了解自己。</em></h1>
-        <p class="lead">回看一小段跟练，找到值得留意的变化。<br>你的感受，也是复盘的一部分。</p>
+        <h1>上传一段练习，<em>得到一张复盘卡。</em></h1>
+        <p class="lead">先完成一次最简单的回看：选择片段、本地观察、确认你的感受。其他功能需要时再打开。</p>
+        <a class="hero-action" href="#start-review">开始一次复盘</a>
       </div>
       <div class="mode-note privacy-note">
         <b>原始视频不上传</b>
@@ -40,35 +39,19 @@
     </section>
 
     <div class="workflow-rail" aria-label="分析进度">
-      <div class="workflow-step active" data-step="policy"><b>01</b><span>准备练习</span></div>
+      <div class="workflow-step active" data-step="policy"><b>01</b><span>选择片段</span></div>
       <div class="workflow-line"></div>
-      <div class="workflow-step" data-step="upload"><b>02</b><span>选择片段</span></div>
+      <div class="workflow-step" data-step="upload"><b>02</b><span>确认视频</span></div>
       <div class="workflow-line"></div>
       <div class="workflow-step" data-step="pose"><b>03</b><span>观察动作</span></div>
       <div class="workflow-line"></div>
       <div class="workflow-step" data-step="review"><b>04</b><span>一起复盘</span></div>
     </div>
 
-    <section class="panel session-policy" aria-label="训练前 Agent 策略">
-      <div class="panel-top">
-        <span class="panel-label">BEFORE / AGENT SESSION POLICY</span>
-        <span id="policy-source" class="risk-badge risk-muted">DEFAULT POLICY</span>
-      </div>
-      <div class="policy-grid">
-        <div><span>本次目标</span><strong id="policy-target">20 次</strong></div>
-        <div><span>观察重点</span><strong id="policy-focus">建立个人基线</strong></div>
-        <div><span>触发条件</span><strong id="policy-trigger">连续 3 次下降</strong></div>
-        <div><span>提醒冷却</span><strong id="policy-cooldown">20 秒</strong></div>
-      </div>
-      <p id="policy-rationale" class="policy-rationale"></p>
-      <div class="next-session-briefing"><h3>这次开始前</h3><p id="next-session-briefing"></p><a href="#agent-chat">告诉 Agent 本次要调整什么</a></div>
-      <p class="prototype-disclosure">当前页面使用录制视频回放提醒策略，还不是实时摄像头陪练；这样可以先验证“何时提醒”是否合理。</p>
-    </section>
-
-    <section class="motion-grid">
+    <section id="start-review" class="motion-grid">
       <div class="panel motion-panel">
         <div class="panel-top">
-          <span class="panel-label">你的跟练片段</span>
+          <span class="panel-label">第一步 · 选择跟练片段</span>
           <span id="video-meta" class="step-caption">尚未选择视频</span>
         </div>
 
@@ -188,6 +171,31 @@
 
     <section id="saved-reviews" class="panel hidden" aria-live="polite" aria-label="已保存的复盘纠正"></section>
 
+    <section id="toolbox" class="toolbox" aria-labelledby="toolbox-title">
+      <div class="toolbox-heading">
+        <div><span class="panel-label">需要时再用</span><h2 id="toolbox-title">更多功能</h2></div>
+        <p>主流程只有上面的复盘。偏好、知识和记录都收在这里。</p>
+      </div>
+
+      <details id="training-preferences" class="feature-module">
+        <summary><span class="feature-index">01</span><span><strong>训练偏好与对话</strong><small>告诉 FitMind 今天怎么练，管理它记住的偏好</small></span><b>按需设置</b></summary>
+        <div class="feature-module-body">
+          <section class="panel session-policy" aria-label="训练前 Agent 策略">
+            <div class="panel-top">
+              <span class="panel-label">本次训练策略</span>
+              <span id="policy-source" class="risk-badge risk-muted">DEFAULT POLICY</span>
+            </div>
+            <div class="policy-grid">
+              <div><span>本次目标</span><strong id="policy-target">20 次</strong></div>
+              <div><span>观察重点</span><strong id="policy-focus">建立个人基线</strong></div>
+              <div><span>触发条件</span><strong id="policy-trigger">连续 3 次下降</strong></div>
+              <div><span>提醒冷却</span><strong id="policy-cooldown">20 秒</strong></div>
+            </div>
+            <p id="policy-rationale" class="policy-rationale"></p>
+            <div class="next-session-briefing"><h3>这次开始前</h3><p id="next-session-briefing"></p><a href="#agent-chat">告诉 FitMind 本次要调整什么</a></div>
+            <p class="prototype-disclosure">当前页面使用录制视频回放提醒策略，还不是实时摄像头陪练；这样可以先验证“何时提醒”是否合理。</p>
+          </section>
+
     <section id="agent-chat" class="panel" aria-labelledby="agent-chat-title">
       <h2 id="agent-chat-title">和 FitMind 聊聊</h2>
       <div id="agent-reflection" class="agent-candidate" hidden>
@@ -226,7 +234,12 @@
       <p id="memory-manager-status" role="status"></p>
       <details><summary>已确认的训练对话复盘</summary><div id="reflection-history"></div></details>
     </section>
+        </div>
+      </details>
 
+      <details id="knowledge-module" class="feature-module">
+        <summary><span class="feature-index">02</span><span><strong>动作知识问答</strong><small>需要动作提示或安全边界时再检索</small></span><b>本地检索</b></summary>
+        <div class="feature-module-body">
     <section id="knowledge-rag" class="panel knowledge-rag" aria-labelledby="knowledge-rag-title">
       <div class="panel-top">
         <div>
@@ -269,13 +282,27 @@
         </aside>
       </div>
     </section>
+        </div>
+      </details>
 
+      <details id="history-module" class="feature-module">
+        <summary><span class="feature-index">03</span><span><strong>训练记录</strong><small>只保存你确认过的报告，不保存原始视频</small></span><b id="history-module-count">查看记录</b></summary>
+        <div class="feature-module-body">
     <section id="history-panel" class="panel workout-history" aria-labelledby="history-title">
       <div class="panel-top">
         <div><span class="panel-label">已确认的结构化报告</span><h2 id="history-title">训练历史</h2></div>
         <span id="history-count" class="risk-badge risk-muted">0 REPORTS</span>
       </div>
       <div id="history-list" class="history-list"><div class="trace-empty">确认一次可评分的训练后，完整 MotionReport 会保存在当前浏览器。原始视频不会保存。</div></div>
+    </section>
+        </div>
+      </details>
+
+      <details class="lab-tools">
+        <summary>实验与验收工具</summary>
+        <p>这些入口用于检查系统质量，不是日常复盘必经步骤。</p>
+        <div class="lab-links"><a href="fitmind-rag-evaluation.html">RAG 自动化评测</a><a href="fitmind-video-evaluation.html">真实视频验收</a></div>
+      </details>
     </section>
   </main>
 

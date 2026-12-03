@@ -169,6 +169,8 @@ function setWorkflow(step) {
     const index = order.indexOf(element.dataset.step);
     element.classList.toggle("active", index === activeIndex);
     element.classList.toggle("done", index < activeIndex);
+    if (index === activeIndex) element.setAttribute("aria-current", "step");
+    else element.removeAttribute("aria-current");
   });
 }
 
@@ -445,6 +447,8 @@ function renderHistory() {
     .filter((report) => report?.schemaVersion === "motion-report/v1" && report.status === "ready")
     .sort((left, right) => Date.parse(right.capturedAt) - Date.parse(left.capturedAt));
   historyCount.textContent = `${reports.length} REPORT${reports.length === 1 ? "" : "S"}`;
+  const moduleCount = document.querySelector("#history-module-count");
+  if (moduleCount) moduleCount.textContent = reports.length ? `${reports.length} 条记录` : "暂无记录";
   historyList.replaceChildren();
   if (!reports.length) {
     const empty = document.createElement("div");
@@ -716,6 +720,21 @@ window.addEventListener("beforeunload", () => {
 renderSessionPolicy();
 renderHistory();
 setWorkflow("policy");
+
+function revealFeatureModule(targetId) {
+  const target = document.getElementById(targetId);
+  const module = target?.closest(".feature-module");
+  if (module) module.open = true;
+}
+
+document.addEventListener("click", (event) => {
+  const link = event.target.closest('a[href^="#"]');
+  const targetId = link?.getAttribute("href")?.slice(1);
+  if (targetId) revealFeatureModule(targetId);
+});
+
+if (location.hash) revealFeatureModule(location.hash.slice(1));
+window.addEventListener("hashchange", () => revealFeatureModule(location.hash.slice(1)));
 
 uploadZone.addEventListener("keydown", (event) => {
   if (event.key === "Enter" || event.key === " ") {
