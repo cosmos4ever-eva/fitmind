@@ -78,11 +78,6 @@ let lastComparison = null;
 let agentChat = null;
 let correctionEvents = [];
 
-function updateObservation(title, copy) {
-  document.querySelector("#observation-title").textContent = title;
-  document.querySelector("#observation-copy").textContent = copy;
-}
-
 function resetKnowledgeAnswer() {
   ragResultStatus.textContent = "WAITING";
   ragResultStatus.className = "risk-badge risk-muted";
@@ -110,7 +105,6 @@ function invalidateReview() {
   correctionEvents = [];
   document.querySelector("#correction-events").replaceChildren();
   document.querySelector("#feedback-status").textContent = "";
-  document.querySelector("#question-answer").textContent = "分析完成后，可以在这里询问本次观察。";
   resetKnowledgeAnswer();
   clearCanvas();
 }
@@ -193,7 +187,7 @@ function showError(message) {
   note.className = "error-note";
   note.textContent = message;
   traceList.replaceChildren(note);
-  updateObservation("暂时无法继续分析", message);
+  document.querySelector(".technical-details").open = true;
 }
 
 function clearCanvas() {
@@ -231,7 +225,6 @@ function drawPose(landmarks) {
 function clearVideo() {
   if (analysisRunning) return;
   invalidateReview();
-  updateObservation("先从一段短视频开始", "选择一段侧面拍摄、全身入镜的侧卧屈膝抬腿视频。支持 3–60 秒的连续片段。");
   if (videoUrl) URL.revokeObjectURL(videoUrl);
   videoUrl = null;
   video.removeAttribute("src");
@@ -262,7 +255,6 @@ function handleFile(file) {
   }
   invalidateReview();
   analyzeButton.disabled = true;
-  updateObservation("正在读取你的片段", "视频准备好后，点击「开始观察」。");
   if (videoUrl) URL.revokeObjectURL(videoUrl);
   videoUrl = URL.createObjectURL(file);
   uploadZone.classList.add("hidden");
@@ -290,7 +282,6 @@ function handleFile(file) {
     traceState.textContent = "可以分析";
     traceList.innerHTML = "";
     addTrace("01", "本地视频已就绪", `${duration.toFixed(1)} 秒；原始帧不会上传。`);
-    updateObservation("片段已经准备好了", "点击「开始观察」，分析动作次数、相对幅度变化和可回看的时间点。");
   };
 
   video.onerror = () => {
@@ -546,7 +537,6 @@ async function runAnalysis() {
   if (analysisRunning || analyzeButton.disabled) return;
   invalidateReview();
   analysisPercent.textContent = "0%";
-  updateObservation("正在观察动作", "我们会先检查画面是否看得清，再识别完整动作。首次使用需要加载模型，请稍候。");
   analysisRunning = true;
   analyzeButton.disabled = true;
   clearButton.disabled = true;
@@ -610,8 +600,6 @@ async function runAnalysis() {
     renderComparison(lastMotionReport);
     renderAgentDecision(decision, reminderResult);
     agentChat?.beginReview(lastMotionReport);
-    const description = describeMotionReport(report);
-    updateObservation(description.title, description.summary);
     document.querySelector("#empty-review").classList.add("hidden");
   } catch (error) {
     console.error(error);
@@ -717,24 +705,6 @@ uploadZone.addEventListener("keydown", (event) => {
     event.preventDefault();
     videoInput.click();
   }
-});
-
-document.querySelector(".question-list").addEventListener("click", (event) => {
-  const question = event.target.closest("[data-question]")?.dataset.question;
-  if (!question) return;
-  let answer;
-  if (question === "privacy") {
-    answer = "不会上传或保存原始视频。你确认后，动作摘要和偏好才会保存在当前浏览器；复盘反馈需单独确认。首次加载分析模型需要联网。";
-  } else if (!lastAnalysis) {
-    answer = "还没有本次分析证据。请先选择视频并完成分析，我不会根据空白画面推测你的动作。";
-  } else if (question === "evidence" || lastAnalysis.status !== "ready") {
-    answer = describeReport(lastAnalysis).summary;
-  } else {
-    answer = lastReminders.length
-      ? lastReminders.map((item) => `${formatTime(item.timestampMs)} · 第 ${item.repNumber} 次：${item.cueText}`).join("\n") + "\n这些提醒来自本次连续动作变化与提醒间隔规则，不是肌肉发力判断。"
-      : "本次没有连续达到提醒条件，因此没有触发提醒。单次波动不会直接触发提醒。";
-  }
-  document.querySelector("#question-answer").textContent = answer;
 });
 
 ragForm.addEventListener("submit", (event) => {
