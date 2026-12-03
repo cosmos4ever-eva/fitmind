@@ -123,7 +123,11 @@ $env:FITMIND_LLM_MODEL = 'your-model'
 
 ## 云端 Agent 部署
 
-在线完整应用：https://fitmind-coach-eva.exquisitemyrtle17.chatgpt.site/fitmind-demo.html#agent-chat
+在线应用：https://cosmos4ever-eva.github.io/fitmind/fitmind-demo.html#agent-chat
+
+独立 Agent API：https://fitmind-agent.cosmos4ever-eva.workers.dev/api/agent
+
+个人主页：https://cosmos4ever-eva.github.io/
 
 GitHub Pages 的对话入口调用同一云端 API，无需启动本机服务。云端只接收消息、近期对话与偏好，视频和关键点仍留在浏览器。密钥通过 Sites 的 secret 配置，不进入仓库或构建产物。前文“公网后端尚未部署”描述的是本次部署前的状态。
 

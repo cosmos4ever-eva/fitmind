@@ -3,12 +3,14 @@
 Portfolio: https://cosmos4ever-eva.github.io/
 Frontend: https://cosmos4ever-eva.github.io/fitmind/fitmind-demo.html
 
-The frontend currently uses the old Agent API as a temporary bridge. The migration is not complete until the Cloudflare API is deployed, verified and selected in `fitmind-deployment.mjs`.
+Independent API: https://fitmind-agent.cosmos4ever-eva.workers.dev/api/agent
+
+The frontend now uses the independent Cloudflare Worker. On 2026-12-03, live status, memory and knowledge calls returned HTTP 200 with LangGraph; Pages CORS preflight passed and unrelated origins were rejected. Old Sites deployments remain available for rollback but are no longer used by the Pages frontend.
 
 ## Deploy to your Cloudflare account
 
 1. Complete Cloudflare signup and email verification yourself.
-2. Run `npx wrangler login` and authorize your account in the browser.
+2. Run `npx wrangler login --device --browser=false --scopes account:read user:read workers:write workers_scripts:write` and authorize your account in the browser. Device authorization avoids localhost callback timeouts.
 3. Run `npx wrangler secret put FITMIND_LLM_API_KEY --config wrangler.jsonc`; enter the provider key only in the hidden terminal prompt. Never put it in Git or chat. A new Worker may need creation when prompted.
 4. Run `npm run deploy:worker`. Copy the actual workers.dev URL returned by deployment.
 5. Verify GET `/api/agent/status` says configured, POST `/api/agent/chat` succeeds, and the GitHub Pages origin passes CORS. The API exposes no static files.
