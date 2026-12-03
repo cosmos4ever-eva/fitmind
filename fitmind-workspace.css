@@ -75,9 +75,13 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var
 
 @media(max-width:760px){.demo-top-actions{gap:12px}.demo-status{display:none}.toolbox-heading{align-items:flex-start;flex-direction:column;gap:8px}.toolbox-heading p{text-align:left}.feature-module>summary{grid-template-columns:38px minmax(0,1fr) 22px;padding:16px;gap:12px}.feature-module>summary::after{grid-column:3;grid-row:1}.feature-module>summary>b{display:none}.feature-module>summary small{padding-right:26px}.hero-action{width:100%;justify-content:center}}
 
-.next-session-briefing a.primary-button{display:inline-block;background:var(--accent);color:#101318;text-decoration:none}
-#policy-editor input{display:block;width:100%;box-sizing:border-box;margin-top:10px;padding:12px;background:#101318;color:#f3f4ef;border:1px solid #515b65;border-radius:8px;font:inherit;font-size:16px}
-#policy-editor label{min-width:0;font-size:16px;color:var(--muted)}
+.next-session-briefing a.primary-button{display:inline-flex;align-items:center;justify-content:center;width:auto;min-height:44px;box-sizing:border-box;background:#c4fa6c;color:#101318;-webkit-text-fill-color:#101318;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px}
+#policy-editor .policy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px}
+#policy-editor input{display:block;width:100%;height:52px;box-sizing:border-box;margin-top:10px;padding:12px 14px;background:#101318;color:#f3f4ef;border:1px solid #414b57;border-radius:10px;font:inherit;font-size:16px;transition:border-color .15s,box-shadow .15s;color-scheme:dark}
+#policy-editor input:focus{outline:none;border-color:#c4fa6c;box-shadow:0 0 0 3px #c4fa6c22}
+#policy-editor label{display:block;min-width:0;font-size:16px;line-height:1.5;color:#c6cbd2}
+#policy-edit-status{font-size:14px;line-height:1.7;color:var(--muted);margin:14px 0 0}
+@media(max-width:600px){#policy-editor .policy-grid{grid-template-columns:1fr;gap:16px}}
 #policy-editor .feedback-actions{margin-top:18px}
 /* Plain-language review comes first; measurements remain available on demand. */
 .motion-results>.panel-top{padding-bottom:18px;border-bottom:1px solid var(--line)}
