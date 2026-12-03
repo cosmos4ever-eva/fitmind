@@ -127,28 +127,28 @@ function writeLocalList(key, value) {
   }
 }
 
+let manualPolicy = null;
 function currentSessionPolicy() {
-  return createSessionPolicy({
+  const recommended = createSessionPolicy({
     recentReports: readLocalList(HISTORY_KEY),
     confirmedMemory: effectiveAgentMemory(readLocalList(MEMORY_KEY), readAgentSession()),
     confirmedReviews: readLocalList("fitmind.confirmed-reviews.v1"),
     confirmedReflections: readLocalList(REFLECTION_KEY),
   });
+  return manualPolicy ? { ...recommended, ...manualPolicy, source: "manual", rationale: "使用你为本次训练设置的目标和提醒频率。" } : recommended;
 }
 
 function renderSessionPolicy() {
   const policy = currentSessionPolicy();
   const temporary = readAgentSession().temporary;
   document.querySelector("#next-session-briefing").textContent = nextSessionBriefing({ reports: readLocalList(HISTORY_KEY), reflections: readLocalList(REFLECTION_KEY), memories: readLocalList(MEMORY_KEY), temporary });
-  document.querySelector("#policy-target").textContent = `${policy.targetRepCount} 次`;
-  document.querySelector("#policy-focus").textContent = policy.focus + (temporary["time-budget"] ? ` · 本次 ${temporary["time-budget"].value} 分钟` : "");
-  document.querySelector("#policy-trigger").textContent = `连续 ${policy.consecutiveDeviations} 次下降`;
-  document.querySelector("#policy-cooldown").textContent = `${Math.round(policy.cooldownMs / 1000)} 秒`;
+  document.querySelector("#policy-target").value = policy.targetRepCount;
+  document.querySelector("#policy-focus").value = policy.focus;
+  document.querySelector("#policy-trigger").value = policy.consecutiveDeviations;
+  document.querySelector("#policy-cooldown").value = Math.round(policy.cooldownMs / 1000);
   document.querySelector("#policy-rationale").textContent = policy.rationale + (policy.source === "confirmed-history" ? (policy.countSource === "user-confirmed" ? ` 次数采用用户确认值；原始预测为 ${policy.originalRepCount} 次。` : " 次数采用原始模型预测，尚无次数纠正。") : "");
   if (Object.keys(temporary).length) document.querySelector("#policy-rationale").textContent += " 本次临时要求优先，结束会话后恢复长期偏好。";
-  document.querySelector("#policy-source").textContent = policy.source === "confirmed-history"
-    ? "CONFIRMED HISTORY"
-    : "DEFAULT POLICY";
+  document.querySelector("#policy-source").textContent = manualPolicy ? "本次自定义" : policy.source === "confirmed-history" ? "根据历史推荐" : "默认推荐";
   return policy;
 }
 
@@ -684,6 +684,26 @@ window.addEventListener("beforeunload", () => {
   if (videoUrl) URL.revokeObjectURL(videoUrl);
 });
 
+document.querySelector("#policy-editor").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  if (!form.reportValidity()) return;
+  const focus = document.querySelector("#policy-focus").value.trim();
+  if (!focus) return;
+  manualPolicy = {
+    targetRepCount: Number(document.querySelector("#policy-target").value),
+    focus,
+    consecutiveDeviations: Number(document.querySelector("#policy-trigger").value),
+    cooldownMs: Number(document.querySelector("#policy-cooldown").value) * 1000,
+  };
+  renderSessionPolicy();
+  document.querySelector("#policy-edit-status").textContent = "已应用。下一次分析使用这些设置；已有复盘需重新分析才会更新提醒回放。";
+});
+document.querySelector("#policy-reset").addEventListener("click", () => {
+  manualPolicy = null;
+  renderSessionPolicy();
+  document.querySelector("#policy-edit-status").textContent = "已恢复推荐值，下一次分析生效。";
+});
 renderSessionPolicy();
 renderHistory();
 setWorkflow("policy");

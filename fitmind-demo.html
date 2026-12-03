@@ -186,12 +186,16 @@
               <span class="panel-label">本次训练策略</span>
               <span id="policy-source" class="risk-badge risk-muted">DEFAULT POLICY</span>
             </div>
-            <div class="policy-grid">
-              <div><span>本次目标</span><strong id="policy-target">20 次</strong></div>
-              <div><span>观察重点</span><strong id="policy-focus">建立个人基线</strong></div>
-              <div><span>触发条件</span><strong id="policy-trigger">连续 3 次下降</strong></div>
-              <div><span>提醒冷却</span><strong id="policy-cooldown">20 秒</strong></div>
-            </div>
+            <form id="policy-editor">
+              <div class="policy-grid">
+                <label>本次目标（次）<input id="policy-target" type="number" min="1" max="999" required></label>
+                <label>观察重点<input id="policy-focus" type="text" maxlength="100" required></label>
+                <label>连续几次幅度下降后提醒<input id="policy-trigger" type="number" min="1" max="20" required></label>
+                <label>两次提醒至少间隔（秒）<input id="policy-cooldown" type="number" min="0" max="300" required></label>
+              </div>
+              <div class="feedback-actions"><button class="primary-button" type="submit">应用到本次训练</button><button id="policy-reset" class="ghost-button" type="button">恢复推荐值</button></div>
+              <p id="policy-edit-status" role="status">可直接修改当前值；仅用于本次页面，刷新后恢复推荐值。观察重点作为复盘备注，不改变动作识别范围。</p>
+            </form>
             <p id="policy-rationale" class="policy-rationale"></p>
             <div class="next-session-briefing"><h3>这次开始前</h3><p id="next-session-briefing"></p><a class="primary-button" href="#agent-input">填写训练偏好</a><p>在下方对话框输入，例如“今天少提醒我”或“以后提醒少一点”，然后发送。</p></div>
             <p class="prototype-disclosure">当前页面使用录制视频回放提醒策略，还不是实时摄像头陪练；这样可以先验证“何时提醒”是否合理。</p>
@@ -311,6 +315,6 @@
     <span>FITMIND / 让每一次练习都有回响</span>
     <span>本地原型 · 仅描述可见动作，不提供专业动作评分</span>
   </footer>
-  <script type="module" src="fitmind-demo.js?v=20261203-4"></script>
+  <script type="module" src="fitmind-demo.js?v=20261203-5"></script>
 </body>
 </html>
