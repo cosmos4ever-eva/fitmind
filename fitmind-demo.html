@@ -194,10 +194,19 @@
                 <label>提醒间隔（秒）<input id="policy-cooldown" type="number" min="0" max="300" required></label>
               </div>
               <div class="feedback-actions"><button class="primary-button" type="submit">应用到本次训练</button><button id="policy-reset" class="ghost-button" type="button">恢复推荐值</button></div>
-              <p id="policy-edit-status" role="status">可直接修改当前值；仅用于本次页面，刷新后恢复推荐值。观察重点作为复盘备注，不改变动作识别范围。</p>
+              <p id="policy-edit-status" role="status"></p>
             </form>
             <p id="policy-rationale" class="policy-rationale"></p>
-            <div class="next-session-briefing"><h3>这次开始前</h3><p id="next-session-briefing"></p><a class="primary-button" href="#agent-input">填写训练偏好</a><p>在下方对话框输入，例如“今天少提醒我”或“以后提醒少一点”，然后发送。</p></div>
+            <div class="next-session-briefing"><h3>这次开始前</h3><p id="next-session-briefing"></p>
+              <form id="agent-form" class="feedback-form">
+                <label for="agent-input">训练偏好</label>
+                <textarea id="agent-input" maxlength="2000" required placeholder="例如：今天少提醒我；以后提醒少一点。"></textarea>
+                <div class="feedback-actions"><button id="agent-send" type="submit" class="primary-button">发送偏好</button><button id="agent-new-session" type="button" class="ghost-button">结束本次会话</button></div>
+              </form>
+              <p id="agent-status" role="status"></p>
+              <div id="agent-turns" aria-live="polite"></div>
+              <div id="agent-pending"></div>
+            </div>
             <p class="prototype-disclosure">当前页面使用录制视频回放提醒策略，还不是实时摄像头陪练；这样可以先验证“何时提醒”是否合理。</p>
           </section>
 
@@ -220,15 +229,7 @@
         <button type="button" data-agent-example="提醒太多了">提醒太多了</button>
         <button type="button" data-agent-example="这次和上次有什么不同？">和上次比较</button>
       </div>
-      <div id="agent-turns" aria-live="polite"></div>
-      <form id="agent-form" class="feedback-form">
-        <label for="agent-input">填写训练偏好，或回复本次复盘</label>
-        <textarea id="agent-input" maxlength="2000" required placeholder="例如：今天只练十分钟；以后提醒少一点。"></textarea>
-        <div class="feedback-actions"><button id="agent-send" type="submit" class="primary-button">发送</button><button id="agent-new-session" type="button" class="ghost-button">结束本次会话</button></div>
-      </form>
-      <p id="agent-status" role="status"></p>
       <p id="agent-short-memory"></p>
-      <div id="agent-pending"></div>
       <details><summary>本轮使用了哪些工具与记忆</summary><pre id="agent-trace"></pre></details>
     </section>
 
