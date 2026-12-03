@@ -545,27 +545,19 @@ async function runAnalysis() {
   traceList.innerHTML = "";
   traceState.textContent = "加载模型";
   setWorkflow("pose");
-  addTrace("01", "视频留在本机", "对象 URL 只在当前页面内可见，不执行上传。 ");
-  const progressTrace = addTrace("02", "加载并运行姿态模型", "首次使用需要联网下载约 6 MB 的模型文件。");
-  const progress = document.createElement("div");
-  progress.className = "trace-progress";
-  progress.innerHTML = "<i></i>";
-  progressTrace.querySelector(".trace-copy").appendChild(progress);
-  const progressBar = progress.querySelector("i");
 
   try {
     const samples = await analyzeLocalVideo(video, {
       onProgress(value) {
         const percent = Math.round(value * 100);
         analysisPercent.textContent = `${percent}%`;
-        progressBar.style.width = `${percent}%`;
         traceState.textContent = `本地分析 ${percent}%`;
       },
       onLandmarks(landmarks) {
         drawPose(landmarks);
       },
     });
-    addTrace("03", "关键点采样完成", `获得 ${samples.length} 个采样帧（含未检出帧）；开始识别动作循环。`);
+    addTrace("01", "画面检查完成", `已检查 ${samples.length} 个视频采样点；开始识别完整动作。`);
     const report = analyzeWorkout(samples);
     const policy = currentSessionPolicy();
     const reminderResult = evaluateReminderPolicy({
@@ -584,8 +576,8 @@ async function runAnalysis() {
       analysis: report,
     });
     addTrace(
-      "04",
-      report.status === "ready" ? "动作分段完成" : "触发拒绝评分",
+      "02",
+      report.status === "ready" ? "动作分析完成" : "这段视频暂时无法分析",
       report.status === "ready"
         ? `识别 ${report.repCount} 次完整循环；可见度覆盖 ${Math.round(report.visibilityCoverage * 100)}%。`
         : report.status === "insufficient-visibility"
