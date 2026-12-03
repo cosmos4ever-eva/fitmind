@@ -96,38 +96,49 @@
 
     <section id="result-panel" class="panel motion-results hidden" aria-live="polite">
       <div class="panel-top">
-        <span class="panel-label">动作变化与回看时间点</span>
-        <span id="result-status" class="risk-badge risk-low">LOCAL RESULT</span>
+        <span class="panel-label">这次练习的文字复盘</span>
+        <span id="result-status" class="risk-badge risk-low">分析完成</span>
       </div>
-      <div class="metric-grid">
-        <article><span>完整动作</span><strong id="rep-count">—</strong><small>次</small></article>
-        <article><span>后段幅度保留</span><strong id="amplitude-retention">—</strong><small>相对前段个人基线</small></article>
-        <article><span>最高点膝角</span><strong id="knee-extension">—</strong><small>中位数，仅作可见动作描述</small></article>
-        <article><span>躯干最大漂移</span><strong id="torso-drift">—</strong><small>相对前段个人基线</small></article>
-      </div>
-      <section id="comparison-panel" class="workout-comparison hidden" aria-labelledby="comparison-title">
-        <div class="comparison-heading">
-          <div><span class="panel-label">与上一次已确认训练比较</span><h3 id="comparison-title">等待可比较记录</h3></div>
-          <span id="comparison-reference" class="comparison-reference"></span>
-        </div>
-        <div id="comparison-grid" class="comparison-grid"></div>
-      </section>
       <div class="review-grid">
         <div>
+          <span class="panel-label">先看结论</span>
           <h2 id="review-title">本次复盘</h2>
           <p id="review-summary" class="review-summary"></p>
+          <div id="review-takeaways" class="review-takeaways"></div>
+          <h3 class="review-moments-title">建议回看的片段</h3>
           <div id="review-moments" class="review-moments"></div>
         </div>
-        <aside class="result-boundary">
-          <span class="panel-label">如何理解这些观察</span>
+        <aside class="review-next-step">
+          <span class="panel-label">接下来可以怎么做</span>
+          <p id="review-next-step"></p>
+          <div class="review-safety-note">出现疼痛、麻木或异常不适时，请停止训练并咨询专业人员。</div>
+        </aside>
+      </div>
+      <details id="measurement-details" class="measurement-details">
+        <summary>查看分析数据与说明</summary>
+        <p>这些数字用于支持上面的文字复盘。它们只描述画面中的变化，不代表专业动作评分。</p>
+        <div class="metric-grid">
+          <article><span>完整动作</span><strong id="rep-count">—</strong><small>次</small></article>
+          <article><span>后段幅度保留</span><strong id="amplitude-retention">—</strong><small>相对前段个人基线</small></article>
+          <article><span>最高点膝角</span><strong id="knee-extension">—</strong><small>中位数，仅作可见动作描述</small></article>
+          <article><span>躯干最大漂移</span><strong id="torso-drift">—</strong><small>相对前段个人基线</small></article>
+        </div>
+        <section id="comparison-panel" class="workout-comparison hidden" aria-labelledby="comparison-title">
+          <div class="comparison-heading">
+            <div><span class="panel-label">与上一次已确认训练比较</span><h3 id="comparison-title">等待可比较记录</h3></div>
+            <span id="comparison-reference" class="comparison-reference"></span>
+          </div>
+          <div id="comparison-grid" class="comparison-grid"></div>
+        </section>
+        <div class="result-boundary">
+          <span class="panel-label">如何理解这些数据</span>
           <ul>
             <li>只比较本次可见动作，不判断肌肉发力。</li>
             <li>“高度”按你的前段稳定动作归一化，不与教练绝对高度比较。</li>
-            <li>低可见度或动作不足时，系统拒绝给分。</li>
-            <li>出现疼痛、麻木或异常不适时停止训练并咨询专业人员。</li>
+            <li>低可见度或动作不足时，系统不会给出这些数据。</li>
           </ul>
-        </aside>
-      </div>
+        </div>
+      </details>
     </section>
 
     <section id="agent-decision-panel" class="panel agent-decision hidden" aria-live="polite">

@@ -78,3 +78,16 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var
 .lab-tools{margin-top:18px;padding:0 4px;color:var(--muted)}.lab-tools>summary{cursor:pointer;width:max-content;font-size:13px}.lab-tools p{font-size:13px;margin:10px 0}.lab-links{display:flex;gap:10px;flex-wrap:wrap}.lab-links a{padding:8px 11px;border:1px solid var(--line);border-radius:8px;color:#d7dbe1;font-size:13px;text-decoration:none}.lab-links a:hover{border-color:var(--accent);color:var(--accent)}
 
 @media(max-width:760px){.demo-top-actions{gap:12px}.demo-status{display:none}.toolbox-heading{align-items:flex-start;flex-direction:column;gap:8px}.toolbox-heading p{text-align:left}.feature-module>summary{grid-template-columns:38px minmax(0,1fr) 22px;padding:16px;gap:12px}.feature-module>summary::after{grid-column:3;grid-row:1}.feature-module>summary>b{display:none}.feature-module>summary small{padding-right:26px}.hero-action{width:100%;justify-content:center}}
+
+/* Plain-language review comes first; measurements remain available on demand. */
+.motion-results>.panel-top{padding-bottom:18px;border-bottom:1px solid var(--line)}
+.motion-results .review-grid{grid-template-columns:minmax(0,1.35fr) minmax(280px,.65fr);gap:28px;margin-top:0;padding-top:0;border-top:0}
+.motion-results .review-grid h2{font-size:30px;line-height:1.35;margin:8px 0 10px}.motion-results .review-summary{max-width:800px;margin:0;color:#c6cbd2;font-size:16px;line-height:1.85}
+.review-takeaways{display:grid;gap:10px;margin-top:24px}.review-takeaways:empty{display:none}.review-takeaways article{padding:18px 20px;border:1px solid #303740;border-radius:12px;background:#101318}
+.review-takeaways span{display:block;margin-bottom:6px;color:var(--accent);font-size:13px;font-weight:600}.review-takeaways h3{margin:0 0 7px;font-size:18px;line-height:1.5}.review-takeaways p{margin:0;color:var(--muted);font-size:14px;line-height:1.75}
+.review-moments-title{margin:26px 0 10px;font-size:16px}.review-next-step{align-self:start;padding:22px;border:1px solid #3b4932;border-radius:14px;background:#151d14}.review-next-step>p{margin:10px 0 20px;color:#e0e5db;font-size:16px;line-height:1.85}
+.review-safety-note{padding-top:16px;border-top:1px solid #34402e;color:var(--muted);font-size:13px;line-height:1.7}
+.measurement-details{margin-top:26px;padding-top:20px;border-top:1px solid var(--line)}.measurement-details>summary{cursor:pointer;width:max-content;color:var(--muted);font-size:14px}.measurement-details>p{max-width:760px;color:var(--muted);font-size:13px;line-height:1.7}
+.measurement-details .metric-grid{margin-top:16px}.measurement-details .result-boundary{margin-top:20px;padding:18px 20px;border:1px solid var(--line);border-radius:12px}.measurement-details .result-boundary ul{margin-bottom:0;font-size:13px}
+@media(max-width:1000px){.motion-results .review-grid{grid-template-columns:1fr}.review-next-step{width:100%}}
+@media(max-width:600px){.motion-results .review-grid h2{font-size:24px}.review-takeaways article{padding:16px}.measurement-details>summary{width:auto}.measurement-details .metric-grid{grid-template-columns:1fr}}

@@ -6,6 +6,7 @@ import { analyzeWorkout } from "./fitmind-motion.mjs";
 import { analyzeLocalVideo } from "./fitmind-pose.mjs";
 import { createMotionReport } from "./fitmind-report.mjs";
 import { createReviewRecord } from "./fitmind-review.mjs";
+import { describeMotionReport } from "./fitmind-review-copy.mjs";
 import { compareWithPreviousWorkout, saveConfirmedWorkout, workoutTrend } from "./fitmind-history.mjs";
 import { answerKnowledgeQuestion } from "./fitmind-rag.mjs";
 import { answerWithEmbeddings, cancelEmbedding } from "./fitmind-embedding.mjs";
@@ -330,47 +331,22 @@ function renderAgentDecision(decision, reminderResult) {
   agentDecisionPanel.classList.remove("hidden");
 }
 
-function describeReport(report) {
-  if (report.status === "insufficient-visibility") {
-    return {
-      title: "这段视频暂时无法评分",
-      summary: `只有 ${Math.round(report.visibilityCoverage * 100)}% 的采样帧能稳定看到髋、膝和脚踝。请调整机位，确保整条活动腿持续入镜。`,
-      badge: "LOW VISIBILITY",
-      badgeClass: "risk-muted",
-    };
-  }
-  if (report.status === "insufficient-motion") {
-    return {
-      title: "没有识别到完整动作循环",
-      summary: "系统看到了身体关键点，但没有稳定识别出“屈膝前收 → 伸膝抬腿 → 屈膝回收”。请上传只包含这一动作的连续片段。",
-      badge: "NO COMPLETE REP",
-      badgeClass: "risk-muted",
-    };
-  }
-  const retention = report.amplitudeRetentionPercent;
-  const amplitudeText = retention < 75
-    ? "后段抬腿幅度相比前段个人基线明显下降。"
-    : retention < 90
-      ? "后段抬腿幅度出现了一定下降。"
-      : "后段抬腿幅度整体保持稳定。";
-  const stabilityText = report.maxTorsoDriftDegrees >= 8
-    ? "同时观察到躯干方向变化，建议回看对应时间点。"
-    : "躯干方向相对前段基线较稳定。";
-  return {
-    title: `识别到 ${report.repCount} 次抬起—回落循环`,
-    summary: `${amplitudeText}${stabilityText}计数来自画面中的抬起与回落，不代表每次屈膝到位或动作合格；也不代表医学或肌肉发力判断。`,
-    badge: "LOCAL RESULT",
-    badgeClass: "risk-low",
-  };
-}
-
 function renderReport(report) {
-  const description = describeReport(report);
+  const description = describeMotionReport(report);
   resultStatus.textContent = description.badge;
   resultStatus.className = `risk-badge ${description.badgeClass}`;
   reviewTitle.textContent = description.title;
   reviewSummary.textContent = description.summary;
-  document.querySelector("#rep-count").textContent = String(report.repCount);
+  document.querySelector("#review-next-step").textContent = description.nextStep;
+  const takeaways = document.querySelector("#review-takeaways");
+  takeaways.replaceChildren();
+  for (const takeaway of description.takeaways) {
+    const item = document.createElement("article");
+    item.innerHTML = `<span>${takeaway.label}</span><h3>${takeaway.title}</h3><p>${takeaway.body}</p>`;
+    takeaways.appendChild(item);
+  }
+  document.querySelector("#measurement-details").classList.toggle("hidden", report.status !== "ready");
+  document.querySelector("#rep-count").textContent = report.repCount === null ? "—" : String(report.repCount);
   document.querySelector("#amplitude-retention").textContent = report.amplitudeRetentionPercent === null ? "—" : `${report.amplitudeRetentionPercent}%`;
   document.querySelector("#knee-extension").textContent = report.medianPeakKneeAngle === null ? "—" : `${report.medianPeakKneeAngle}°`;
   document.querySelector("#torso-drift").textContent = report.maxTorsoDriftDegrees === null ? "—" : `${report.maxTorsoDriftDegrees}°`;
@@ -634,7 +610,7 @@ async function runAnalysis() {
     renderComparison(lastMotionReport);
     renderAgentDecision(decision, reminderResult);
     agentChat?.beginReview(lastMotionReport);
-    const description = describeReport(report);
+    const description = describeMotionReport(report);
     updateObservation(description.title, description.summary);
     document.querySelector("#empty-review").classList.add("hidden");
   } catch (error) {
