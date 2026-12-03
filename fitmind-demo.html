@@ -193,7 +193,7 @@
               <div><span>提醒冷却</span><strong id="policy-cooldown">20 秒</strong></div>
             </div>
             <p id="policy-rationale" class="policy-rationale"></p>
-            <div class="next-session-briefing"><h3>这次开始前</h3><p id="next-session-briefing"></p><a href="#agent-chat">告诉 FitMind 本次要调整什么</a></div>
+            <div class="next-session-briefing"><h3>这次开始前</h3><p id="next-session-briefing"></p><a class="primary-button" href="#agent-input">填写训练偏好</a><p>在下方对话框输入，例如“今天少提醒我”或“以后提醒少一点”，然后发送。</p></div>
             <p class="prototype-disclosure">当前页面使用录制视频回放提醒策略，还不是实时摄像头陪练；这样可以先验证“何时提醒”是否合理。</p>
           </section>
 
@@ -218,7 +218,7 @@
       </div>
       <div id="agent-turns" aria-live="polite"></div>
       <form id="agent-form" class="feedback-form">
-        <label for="agent-input">你的消息</label>
+        <label for="agent-input">填写训练偏好，或回复本次复盘</label>
         <textarea id="agent-input" maxlength="2000" required placeholder="例如：今天只练十分钟；以后提醒少一点。"></textarea>
         <div class="feedback-actions"><button id="agent-send" type="submit" class="primary-button">发送</button><button id="agent-new-session" type="button" class="ghost-button">结束本次会话</button></div>
       </form>
@@ -311,6 +311,6 @@
     <span>FITMIND / 让每一次练习都有回响</span>
     <span>本地原型 · 仅描述可见动作，不提供专业动作评分</span>
   </footer>
-  <script type="module" src="fitmind-demo.js?v=20261203-3"></script>
+  <script type="module" src="fitmind-demo.js?v=20261203-4"></script>
 </body>
 </html>

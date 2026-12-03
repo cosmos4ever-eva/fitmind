@@ -64,7 +64,13 @@ export function describeMotionReport(report) {
         title: `本次完成 ${report.repCount} 次`,
       },
       { label: "后半程", title: amplitudeTitle },
-      { label: "上半身", title: stabilityTitle },
+      {
+        label: "上半身", title: stabilityTitle,
+        evidence: `画面中，躯干朝向相对前半程最大变化约 ${Math.round(report.maxTorsoDriftDegrees)}°。`,
+        suggestion: hasTorsoChange
+          ? "先回看确认机位没有移动；如果是身体晃动，下次尝试放慢节奏，留意躯干朝向是否更稳定。"
+          : "下次继续留意躯干朝向，用同一机位比较能否保持稳定。",
+      },
     ],
   };
 }
