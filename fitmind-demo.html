@@ -162,8 +162,6 @@
         <label>纠正时间点（秒）<input id="feedback-time" type="number" min="0" step="0.01" placeholder="留空则使用播放器当前时间"></label>
         <div class="feedback-actions"><button id="mark-missed" class="ghost-button" type="button">这里漏计一次</button><button id="mark-extra" class="ghost-button" type="button">这里多计一次</button></div>
         <ul id="correction-events" aria-label="本次计数纠正"></ul>
-        <p>次数与时间标记分别记录，不自动相加，也不覆盖系统预测。请在下方确认后保存。</p>
-        <p>保存的实际次数用于本次对比；如果这次训练已确认进入历史，也会用于下次目标。次数纠正不代表确认膝角、幅度等其他指标。</p>
         <label>观察符合实际吗？<select id="feedback-accuracy"><option value="unconfirmed">尚未确认</option value="accurate">基本符合</option><option value="partial">部分不准</option><option value="uncertain">无法判断</option></select></label>
         <label>补充或纠正<textarea id="feedback-note" maxlength="2000" placeholder="例如：这一段是在调整机位，并不是动作幅度下降。"></textarea></label>
         <label class="check-line"><input id="feedback-consent" type="checkbox">确认将这次反馈与动作报告保存在当前浏览器，不自动改变提醒偏好</label>
