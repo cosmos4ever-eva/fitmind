@@ -44,16 +44,32 @@ export function describeMotionReport(report) {
     ? "这可能来自身体移动，也可能受到机位影响。系统只提示变化，不判断动作是否正确。"
     : "系统没有看到持续、明显的躯干方向变化。";
 
-  const needsReview = hasClearAmplitudeDrop || hasSomeAmplitudeDrop || hasTorsoChange;
+  let conclusionTitle = "这次动作整体保持得比较稳定";
+  let conclusionSummary = "从这段视频能看到的动作来看，前后段没有出现明显变化。";
+  let nextStep = "如果你的体感也正常，可以确认并保存这次复盘，作为以后比较的个人基线。";
+
+  if ((hasClearAmplitudeDrop || hasSomeAmplitudeDrop) && hasTorsoChange) {
+    conclusionTitle = hasClearAmplitudeDrop
+      ? "后半段抬腿高度明显下降，上半身移动也增多"
+      : "后半段抬腿高度略有下降，上半身移动也增多";
+    conclusionSummary = "这是本次最值得关注的两个变化。它们都来自画面比较，需要结合体感确认是否真的需要调整。";
+    nextStep = "优先回看后半段的标记片段，确认高度下降和上半身移动是同时发生，还是由拍摄角度造成。";
+  } else if (hasClearAmplitudeDrop || hasSomeAmplitudeDrop) {
+    conclusionTitle = hasClearAmplitudeDrop
+      ? "后半段抬腿高度明显下降"
+      : "后半段抬腿高度略有下降";
+    conclusionSummary = "这是本次最主要的变化：画面中的后半段抬腿高度低于前半段，但不代表动作不合格。";
+    nextStep = "优先回看后半段的标记片段，确认这是否符合你的疲劳感受，还是来自主动调整或拍摄角度。";
+  } else if (hasTorsoChange) {
+    conclusionTitle = "上半身有几次明显移动";
+    conclusionSummary = "这是本次最主要的变化：画面中的上半身朝向出现了几次较明显的改变。";
+    nextStep = "优先回看标记片段，确认这是身体移动还是机位变化，再决定下次是否需要调整。";
+  }
 
   return {
-    title: needsReview ? "这次有几个片段值得回看" : "这次动作整体保持得比较稳定",
-    summary: needsReview
-      ? "系统发现了画面中的变化，但这些变化是否需要调整，要结合你的体感一起判断。"
-      : "从这段视频能看到的动作来看，前后段没有出现明显变化。",
-    nextStep: needsReview
-      ? "先回看下方标记片段，确认变化来自疲劳、主动调整还是拍摄角度，再决定下次是否需要调整。"
-      : "如果你的体感也正常，可以确认并保存这次复盘，作为以后比较的个人基线。",
+    title: conclusionTitle,
+    summary: conclusionSummary,
+    nextStep,
     badge: "分析完成",
     badgeClass: "risk-low",
     takeaways: [

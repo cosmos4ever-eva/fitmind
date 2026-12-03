@@ -25,10 +25,31 @@ test("prioritizes review when amplitude or torso direction changes", () => {
     maxTorsoDriftDegrees: 11,
   });
 
-  assert.equal(copy.title, "这次有几个片段值得回看");
+  assert.equal(copy.title, "后半段抬腿高度明显下降，上半身移动也增多");
+  assert.match(copy.summary, /最值得关注的两个变化/);
   assert.match(copy.takeaways[1].title, /下降得比较明显/);
   assert.match(copy.takeaways[2].title, /变化比较明显/);
-  assert.match(copy.nextStep, /回看/);
+  assert.match(copy.nextStep, /优先回看后半段/);
+});
+
+test("states the single most important change in the main conclusion", () => {
+  const amplitude = describeMotionReport({
+    status: "ready",
+    repCount: 10,
+    amplitudeRetentionPercent: 82,
+    maxTorsoDriftDegrees: 4,
+  });
+  const torso = describeMotionReport({
+    status: "ready",
+    repCount: 10,
+    amplitudeRetentionPercent: 96,
+    maxTorsoDriftDegrees: 10,
+  });
+
+  assert.equal(amplitude.title, "后半段抬腿高度略有下降");
+  assert.match(amplitude.summary, /最主要的变化/);
+  assert.equal(torso.title, "上半身有几次明显移动");
+  assert.match(torso.summary, /最主要的变化/);
 });
 
 test("explains refusal states without exposing technical scores", () => {
