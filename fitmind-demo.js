@@ -448,7 +448,7 @@ function renderHistory() {
         const record = createReviewRecord({report, actualCount:input.value});
         if (prior) {record.feedback = prior.feedback; record.correction.events = prior.correction?.events || []; record.correction.durationSeconds = prior.correction?.durationSeconds;}
         if (!writeLocalList(key, [record, ...existing.filter(r => r.report?.workoutId !== report.workoutId)].slice(0,20))) {message.textContent = "未能保存，请检查浏览器存储设置。"; return;}
-        renderHistory(); renderSessionPolicy(); 
+        renderHistory(); renderSessionPolicy();
         if (lastMotionReport) renderComparison(lastMotionReport);
       } catch(error) { message.textContent = error.message; }
     });
@@ -610,7 +610,6 @@ confirmSessionButton.addEventListener("click", () => {
       const key = "fitmind.confirmed-reviews.v1";
       const previous = readLocalList(key).filter(item => item.report?.workoutId !== record.report.workoutId);
       if (!writeLocalList(key, [record, ...previous].slice(0, 20))) throw new Error("训练已保存，但感受未能保存，请重试。");
-      
     } catch (error) { memoryStatus.textContent = error.message; renderHistory(); return; }
   }
   memoryStatus.textContent = saved ? "已保存到当前浏览器，可在「更多功能 → 训练记录」查看。" : "浏览器阻止了本地保存，本次结果仍只在当前页面可见。";
