@@ -473,7 +473,7 @@ async function askKnowledge(query) {
   if (requestId !== ragRequestId) return;
   document.querySelector("#embedding-cancel").hidden = true;
   if (report?.workoutId !== lastMotionReport?.workoutId) { document.querySelector("#embedding-status").textContent = "报告已变化，请重新提问。"; return; }
-  document.querySelector("#embedding-status").textContent = result.fallbackReason || (result.retrievalMode === "hybrid-local-embedding" ? "已使用本地 Embedding＋词项混合检索。相似度不是正确率。" : "已先检查安全与报告证据边界，本次无需运行语义模型。");
+  document.querySelector("#embedding-status").textContent = result.fallbackReason || "";
   renderKnowledgeResult(result);
   document.querySelector("#rag-result").scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
