@@ -1,4 +1,4 @@
-import { initAgentChat, readAgentSession } from "./fitmind-chat-ui.mjs";
+import { initAgentChat, readAgentSession } from "./fitmind-chat-ui.mjs?v=20261204-2";
 import { effectiveAgentMemory } from "./fitmind-agent.mjs";
 import { saveReflection, nextSessionBriefing } from "./fitmind-reflection.mjs";
 import { saveMemory, resolveRepCount } from "./fitmind-memory.mjs";

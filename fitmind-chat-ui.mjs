@@ -49,6 +49,9 @@ export function initAgentChat({ getMemory, setMemory, getReport, getHistory, get
     }
     $("agent-trace").textContent = lastTrace.map(item => JSON.stringify(item)).join("\n") || "发送消息后显示读取记忆、工具调用与记忆去向。";
     $("agent-send").disabled = busy; $("agent-new-session").disabled = busy;
+    const replyButton = $("reflection-reply-form").querySelector("button");
+    replyButton.disabled = busy;
+    $("reflection-reply-status").textContent = busy ? "正在回复…" : [session.turns.filter(turn => turn.role === "assistant").at(-1)?.content, $("agent-status").textContent].filter(Boolean).join("\n");
     const reflection = session.reflection;
     const valid = reflection && getReport()?.workoutId === reflection.workoutId;
     $("agent-reflection").hidden = !valid;
@@ -148,6 +151,14 @@ export function initAgentChat({ getMemory, setMemory, getReport, getHistory, get
       $("agent-input").value = ""; onChange();
     } catch (error) { $("agent-status").textContent = error.message; }
     finally { busy = false; render(); }
+  });
+  $("reflection-reply-form").addEventListener("submit", event => {
+    event.preventDefault();
+    if (busy) return;
+    const message = $("reflection-reply").value.trim();
+    if (!message) return;
+    $("agent-input").value = message;
+    $("agent-form").requestSubmit();
   });
   $("agent-new-session").addEventListener("click", () => {
     session = newAgentSession(); saveSession(session); lastTrace = [];
