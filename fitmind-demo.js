@@ -36,14 +36,8 @@ const reviewTitle = document.querySelector("#review-title");
 const reviewSummary = document.querySelector("#review-summary");
 const reviewMoments = document.querySelector("#review-moments");
 const agentDecisionPanel = document.querySelector("#agent-decision-panel");
-const agentHeadline = document.querySelector("#agent-headline");
-const agentNextAction = document.querySelector("#agent-next-action");
-const reminderTimeline = document.querySelector("#reminder-timeline");
-const memoryProposalCopy = document.querySelector("#memory-proposal-copy");
 const memoryStatus = document.querySelector("#memory-status");
 const confirmSessionButton = document.querySelector("#confirm-session-button");
-const rejectSessionButton = document.querySelector("#reject-session-button");
-const fewerCuesButton = document.querySelector("#fewer-cues-button");
 const comparisonPanel = document.querySelector("#comparison-panel");
 const comparisonTitle = document.querySelector("#comparison-title");
 const comparisonReference = document.querySelector("#comparison-reference");
@@ -292,34 +286,10 @@ function handleFile(file) {
   video.load();
 }
 
-function renderAgentDecision(decision, reminderResult) {
-  agentHeadline.textContent = decision.headline;
-  agentNextAction.textContent = decision.nextAction;
-  reminderTimeline.innerHTML = "";
-  if (decision.status !== "ready") {
-    memoryProposalCopy.textContent = "拒绝评分时不会生成或保存训练记忆。";
-    confirmSessionButton.disabled = true;
-    fewerCuesButton.disabled = true;
-  } else {
-    confirmSessionButton.disabled = false;
-    fewerCuesButton.disabled = false;
-    if (reminderResult.reminders.length) {
-      for (const reminder of reminderResult.reminders) {
-        const item = document.createElement("div");
-        item.className = "reminder-event";
-        item.innerHTML = `<b>第 ${reminder.repNumber} 次 · ${formatTime(reminder.timestampMs)}</b><span>连续偏差后触发：${reminder.cueText}</span><button type="button" data-speak="${reminder.cueText}">试听</button>`;
-        const dismiss = document.createElement("button"); dismiss.type = "button"; dismiss.textContent = "这条不用提醒";
-        dismiss.addEventListener("click", () => { dismiss.disabled = true; dismiss.textContent = "已反馈"; agentChat?.behavior("dismiss-reminder"); });
-        item.append(dismiss);
-        reminderTimeline.appendChild(item);
-      }
-    } else {
-      reminderTimeline.innerHTML = '<div class="trace-empty">没有连续达到提醒条件；单次波动不会打断训练。</div>';
-    }
-    memoryProposalCopy.textContent = "可保存这次训练报告供下次比较。下方 Agent 会邀请你补充感受；长期偏好单独确认，不随报告保存。";
-  }
+function renderAgentDecision(decision) {
+  confirmSessionButton.disabled = decision.status !== "ready";
   memoryStatus.textContent = "";
-  agentDecisionPanel.classList.remove("hidden");
+  agentDecisionPanel.classList.toggle("hidden", decision.status !== "ready");
 }
 
 function renderReport(report) {
@@ -636,13 +606,6 @@ reviewMoments.addEventListener("click", (event) => {
   video.scrollIntoView({ behavior: "smooth", block: "center" });
 });
 
-reminderTimeline.addEventListener("click", (event) => {
-  const button = event.target.closest("[data-speak]");
-  if (!button || !("speechSynthesis" in window)) return;
-  window.speechSynthesis.cancel();
-  window.speechSynthesis.speak(new SpeechSynthesisUtterance(button.dataset.speak));
-});
-
 confirmSessionButton.addEventListener("click", () => {
   if (!lastMotionReport || !lastAnalysis || lastDecision?.status !== "ready") return;
   const history = readLocalList(HISTORY_KEY);
@@ -651,20 +614,6 @@ confirmSessionButton.addEventListener("click", () => {
   renderSessionPolicy();
   renderHistory();
   renderComparison(lastMotionReport);
-});
-
-rejectSessionButton.addEventListener("click", () => {
-  memoryStatus.textContent = "未保存。本次结果不会影响下一次策略。";
-});
-
-fewerCuesButton.addEventListener("click", () => {
-  const memory = readLocalList(MEMORY_KEY);
-  const saved = writeLocalList(MEMORY_KEY, saveMemory(memory, {
-    category: "reminder-preference", value: "更少提醒", source: "user", reason: "用户点击少提醒按钮",
-  }));
-  renderMemoryManager();
-  memoryStatus.textContent = saved ? "已确认偏好：下次连续4次下降才提醒，冷却25秒。" : "浏览器阻止了本地保存。";
-  renderSessionPolicy();
 });
 
 for (const eventName of ["dragenter", "dragover"]) {

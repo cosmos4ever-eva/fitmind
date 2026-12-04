@@ -131,31 +131,15 @@
           </ul>
         </div>
       </details>
-    </section>
-
-    <section id="agent-decision-panel" class="panel agent-decision hidden" aria-live="polite">
-      <div class="panel-top">
-        <span class="panel-label">提醒回放与下次偏好</span>
-        <span class="risk-badge risk-low">EVIDENCE ONLY</span>
-      </div>
-      <div class="agent-decision-grid">
-        <div>
-          <h2 id="agent-headline">下一次训练策略</h2>
-          <p id="agent-next-action" class="review-summary"></p>
-          <a href="#agent-chat">和 Agent 一起复盘这次训练</a>
-          <div id="reminder-timeline" class="reminder-timeline"></div>
+      <div id="agent-decision-panel" class="hidden">
+        <div class="feedback-actions">
+          <button id="confirm-session-button" class="primary-button" type="button">保存本次训练</button>
+          <span>用于下次比较</span>
         </div>
-        <aside class="memory-proposal">
-          <span class="panel-label">由你确认，再记住</span>
-          <p id="memory-proposal-copy">没有需要保存的长期记忆。</p>
-          <div class="memory-actions">
-            <button id="confirm-session-button" class="primary-button" type="button">保存训练报告</button>
-            <button id="reject-session-button" class="ghost-button" type="button">本次不保存</button>
-          </div>
-          <button id="fewer-cues-button" class="text-button" type="button">提醒太多，下次少提醒</button>
-          <p id="memory-status" class="memory-status"></p>
-        </aside>
+        <p id="memory-status" class="memory-status" role="status"></p>
       </div>
+      <details class="measurement-details">
+        <summary>补充感受或纠正计数</summary>
       <form id="review-feedback" class="feedback-form">
         <h3>你的感受，也值得记录</h3>
         <label>实际完成次数（可选）<input id="feedback-actual-count" type="number" min="0" max="999" step="1" placeholder="回看后填写，原始预测会保留"></label>
@@ -168,6 +152,7 @@
         <div class="feedback-actions"><button class="primary-button" type="submit">保存本次复盘</button><button id="download-review" class="ghost-button" type="button">下载复盘记录</button></div>
         <p id="feedback-status" class="feedback-status" role="status"></p>
       </form>
+      </details>
     </section>
 
     <section id="saved-reviews" class="panel hidden" aria-live="polite" aria-label="已保存的复盘纠正"></section>
@@ -316,6 +301,6 @@
     <span>FITMIND / 让每一次练习都有回响</span>
     <span>本地原型 · 仅描述可见动作，不提供专业动作评分</span>
   </footer>
-  <script type="module" src="fitmind-demo.js?v=20261203-5"></script>
+  <script type="module" src="fitmind-demo.js?v=20261204-1"></script>
 </body>
 </html>
