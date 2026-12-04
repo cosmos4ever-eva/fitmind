@@ -27,6 +27,25 @@ export function trainingProfile(history = []) {
     ${axes.map((a,i)=>`<line x1="210" y1="190" x2="${point(i,1)[0]}" y2="${point(i,1)[1]}" stroke="#545b63"/>`).join("")}${polygon}
     ${axes.map((a,i)=>`<text x="${labels[i][0]}" y="${labels[i][1]}" text-anchor="middle" fill="#dce2dc" font-size="13">${a.label}<tspan x="${labels[i][0]}" dy="22" fill="#bafa63" font-size="17">${a.value === null ? "待积累" : a.text ?? Math.round(a.value)+a.unit}</tspan></text>`).join("")}
     ${ready ? "" : '<text x="210" y="195" text-anchor="middle" fill="#a1aaa3" font-size="14">积累训练画像</text>'}</svg>`;
-  const analysis = !latest ? "保存训练后，这里会逐步呈现你的训练习惯。" : `最近28天有 ${days.length} 个训练日，覆盖 ${weeks} 周。` + (regular===null ? "规律性需要至少4个训练日。" : regular>=75 ? "训练间隔比较稳定。" : "训练间隔有波动，可以尝试固定练习时间。") + (growth===null ? "成长性需要至少3个不同训练日的同动作、同算法记录。" : `后段幅度保持较早期变化 ${Math.round(growth)} 个百分点，作为成长参考。`) + "强度缺少时长或主观用力数据，暂不评分。缺失维度不参与绿色填充。";
+  let analysis;
+  if (!latest) {
+    analysis = "从一次练习开始，留下你的训练记录。之后可以在这里回顾自己的节奏和变化。";
+  } else if (!days.length) {
+    analysis = "最近还没有新的训练记录。可以从一次熟悉的练习重新开始，慢慢找回自己的节奏。";
+  } else {
+    const habit = regular === null
+      ? "你已经开始记录训练，习惯还在建立中。接下来可以先固定练习时间，让训练逐渐成为日常的一部分。"
+      : regular >= 75
+        ? "从已保存的记录看，你的训练间隔比较稳定。可以继续保持这个节奏，关注每次练习是否完成得更从容。"
+        : "从已保存的记录看，你的训练节奏还有些起伏。可以先安排容易坚持的固定时段，逐步建立规律。";
+    const progress = growth === null
+      ? "目前还不急于判断进步，继续记录同类练习后再看变化。"
+      : growth > 3
+        ? "与早期记录相比，你在后半程保持动作幅度方面有所改善，可以继续观察这种变化是否持续。"
+        : growth < -3
+          ? "最近一次后半程的动作幅度保持不如早期，可以结合当时的体感回看，留意是否需要调整练习节奏。"
+          : "前后记录中的动作幅度保持比较接近，可以先把稳定表现延续下去。";
+    analysis = habit + progress;
+  }
   return {svg,analysis,date:latest?.capturedAt};
 }
