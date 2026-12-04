@@ -83,6 +83,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var
 #policy-edit-status{font-size:14px;line-height:1.7;color:var(--muted);margin:14px 0 0}
 @media(max-width:600px){#policy-editor .policy-grid{grid-template-columns:1fr;gap:16px}}
 #policy-editor .feedback-actions{margin-top:18px}
+#agent-decision-panel{margin-top:28px}
 /* Plain-language review comes first; measurements remain available on demand. */
 .motion-results>.panel-top{padding-bottom:18px;border-bottom:1px solid var(--line)}
 .motion-results .review-grid{grid-template-columns:minmax(0,1.35fr) minmax(280px,.65fr);gap:28px;margin-top:0;padding-top:0;border-top:0}
