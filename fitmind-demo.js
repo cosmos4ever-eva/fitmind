@@ -1,5 +1,5 @@
 import { initAgentChat, readAgentSession } from "./fitmind-chat-ui.mjs?v=20261204-10";
-import { readableReport } from "./fitmind-readable-report.mjs";
+import { readableReport } from "./fitmind-readable-report.mjs?v=20261205-2";
 import { effectiveAgentMemory } from "./fitmind-agent.mjs";
 import { saveReflection, nextSessionBriefing } from "./fitmind-reflection.mjs";
 import { saveMemory, resolveRepCount } from "./fitmind-memory.mjs";
