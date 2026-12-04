@@ -604,6 +604,15 @@ confirmSessionButton.addEventListener("click", () => {
   catch (error) { memoryStatus.textContent = error.message; return; }
   const history = readLocalList(HISTORY_KEY);
   const saved = writeLocalList(HISTORY_KEY, saveConfirmedWorkout(history, lastMotionReport));
+  if (saved) {
+    try {
+      const record = reviewRecord();
+      const key = "fitmind.confirmed-reviews.v1";
+      const previous = readLocalList(key).filter(item => item.report?.workoutId !== record.report.workoutId);
+      if (!writeLocalList(key, [record, ...previous].slice(0, 20))) throw new Error("训练已保存，但感受未能保存，请重试。");
+      renderSavedReviews();
+    } catch (error) { memoryStatus.textContent = error.message; renderHistory(); return; }
+  }
   memoryStatus.textContent = saved ? "已保存到当前浏览器，可在「更多功能 → 训练记录」查看。" : "浏览器阻止了本地保存，本次结果仍只在当前页面可见。";
   renderSessionPolicy();
   renderHistory();
@@ -734,29 +743,9 @@ document.querySelector("#export-pdf-button").addEventListener("click", () => {
   memoryStatus.textContent = "请在打印窗口选择「另存为 PDF」。";
 });
 
-document.querySelector("#review-feedback").addEventListener("submit", (event) => {
+document.querySelector("#review-feedback").addEventListener("submit", event => {
   event.preventDefault();
-  const status = document.querySelector("#feedback-status");
-  if (!lastMotionReport) {status.textContent = "请先完成一次分析。"; return;}
-  if (!document.querySelector("#feedback-consent").checked) {
-    status.textContent = "请先确认是否将本次复盘保存到浏览器。"; return;
-  }
-  let record;
-  try { record = reviewRecord(); } catch (error) { status.textContent = error.message; return; }
-  const key = "fitmind.confirmed-reviews.v1";
-  const previous = readLocalList(key).filter((item) => item.report?.workoutId !== record.report.workoutId);
-  const saved = writeLocalList(key, [record, ...previous].slice(0, 20));
-  renderSavedReviews();
-  renderSessionPolicy(); renderHistory();
-  if (lastMotionReport) renderComparison(lastMotionReport);
-  status.textContent = saved ? "本次复盘已保存到当前浏览器；你的纠正与原始观察分开保留。" : "浏览器阻止了保存，可以下载复盘记录。";
-});
-
-document.querySelector("#download-review").addEventListener("click", () => {
-  if (!lastMotionReport) return;
-  try { downloadReviewRecord(reviewRecord()); }
-  catch (error) { document.querySelector("#feedback-status").textContent = error.message; return; }
-  document.querySelector("#feedback-status").textContent = "请在打印窗口选择「另存为 PDF」。";
+  confirmSessionButton.click();
 });
 
 renderSavedReviews();
