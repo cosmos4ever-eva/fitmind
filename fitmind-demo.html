@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="fitmind-demo.css" />
   <link rel="stylesheet" href="fitmind-motion.css" />
-  <link rel="stylesheet" href="fitmind-workspace.css?v=20261204-9" />
+  <link rel="stylesheet" href="fitmind-workspace.css?v=20261205-5" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 </head>
 <body>
@@ -215,11 +215,15 @@
         <summary><span class="feature-index">02</span><span><strong>用户画像</strong><small>已确认的训练偏好与重点</small></span><b>查看与管理</b></summary>
         <div class="feature-module-body">
     <section id="memory-manager" class="panel" aria-labelledby="memory-title">
-      <h2 id="memory-title">我的训练偏好</h2>
-      <p>这里记录你确认过的偏好，可随时修改或删除。</p>
+      <h2 id="memory-title">我的训练画像</h2>
+      <p id="profile-date" class="panel-label"></p>
+      <div class="profile-layout"><div id="profile-radar"></div><div class="profile-reading"><h3>用户分析</h3><p id="profile-analysis"></p></div></div>
+      <details><summary>图表刻度</summary><p id="profile-scale"></p></details>
+      <details><summary>管理已确认的偏好与记录</summary>
       <div id="memory-list"></div>
       <p id="memory-manager-status" role="status"></p>
       <details><summary>已确认的训练对话复盘</summary><div id="reflection-history"></div></details>
+      </details>
     </section>
         </div>
       </details>
@@ -291,6 +295,6 @@
   <footer class="demo-footer">
     <span>FITMIND / 让每一次练习都有回响</span>
   </footer>
-  <script type="module" src="fitmind-demo.js?v=20261205-4"></script>
+  <script type="module" src="fitmind-demo.js?v=20261205-5"></script>
 </body>
 </html>
