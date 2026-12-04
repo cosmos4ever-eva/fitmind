@@ -56,11 +56,9 @@ export function initAgentChat({ getMemory, setMemory, getReport, getHistory, get
     const valid = reflection && getReport()?.workoutId === reflection.workoutId;
     $("agent-reflection").hidden = !valid;
     if (valid) {
-      $("reflection-question").textContent = reflection.question;
+      $("reflection-question").textContent = reflection.question.replace("也可以跳过。我不会仅凭画面猜原因。", "");
       $("reflection-feedback").textContent = reflection.state === "skipped" ? "已跳过，本次不会形成对话复盘记录。"
         : reflection.feedback ? `你的感受：${reflection.feedback.text}（${reflection.saved ? "已保存" : "尚未保存"}）` : "";
-      $("reflection-seek").disabled = busy || reflection.timestampMs === null;
-      $("reflection-skip").disabled = busy || reflection.saved || reflection.state === "skipped";
     }
   }
   function confirm(category, accept) {
@@ -162,13 +160,6 @@ export function initAgentChat({ getMemory, setMemory, getReport, getHistory, get
   $("agent-new-session").addEventListener("click", () => {
     session = newAgentSession(); saveSession(session); lastTrace = [];
     $("agent-status").textContent = "本次对话、临时要求与待确认推测已清除，长期偏好保留。"; onChange(); render();
-  });
-  $("reflection-seek").addEventListener("click", () => {
-    if (session.reflection?.workoutId === getReport()?.workoutId && Number.isFinite(session.reflection?.timestampMs)) onSeek(session.reflection.timestampMs);
-  });
-  $("reflection-skip").addEventListener("click", () => {
-    if (!session.reflection) return;
-    session.reflection = { ...session.reflection, state: "skipped", feedback: null }; saveSession(session); render();
   });
   document.querySelectorAll("[data-agent-example]").forEach(button => button.addEventListener("click", () => {
     $("agent-input").value = button.dataset.agentExample; $("agent-input").focus();

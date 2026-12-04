@@ -124,12 +124,10 @@
           <div id="agent-chat" aria-label="本次训练对话复盘">
       <div id="agent-reflection" class="agent-candidate" hidden>
         <p id="reflection-question"></p>
-        <div class="feedback-actions"><button id="reflection-seek" type="button">回看这个片段</button><button id="reflection-skip" type="button">本次跳过</button></div>
         <p id="reflection-feedback"></p>
       </div>
       <form id="reflection-reply-form" class="feedback-form">
-        <label for="reflection-reply">描述当时的感受</label>
-        <textarea id="reflection-reply" maxlength="2000" required placeholder="例如：当时在调整姿势，没有感觉累。"></textarea>
+        <textarea id="reflection-reply" aria-label="回复本次复盘" maxlength="2000" required placeholder="例如：当时在调整姿势，没有感觉累。"></textarea>
         <button class="primary-button" type="submit">发送回复</button>
       </form>
       <p id="reflection-reply-status" role="status"></p>
@@ -299,6 +297,6 @@
     <span>FITMIND / 让每一次练习都有回响</span>
     <span>本地原型 · 仅描述可见动作，不提供专业动作评分</span>
   </footer>
-  <script type="module" src="fitmind-demo.js?v=20261204-7"></script>
+  <script type="module" src="fitmind-demo.js?v=20261204-10"></script>
 </body>
 </html>

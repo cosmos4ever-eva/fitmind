@@ -7,7 +7,7 @@ export function createReflection(report) {
     ? `报告中的后段幅度保持为 ${retention}%。` : "本次已有动作报告。";
   return { workoutId: report.workoutId, userId: report.userId, exerciseId: report.exerciseId,
     state: "awaiting", timestampMs: moment?.timestampMs ?? null,
-    question: `${observation}${moment ? `可以回看 ${Math.round(moment.timestampMs / 1000)} 秒附近。` : "没有可定位的回看片段。"}这和你的实际感受一致吗？你当时是主动调整、感觉累了，还是观察不准确？也可以跳过。我不会仅凭画面猜原因。`,
+    question: `${observation}${moment ? `可以回看 ${Math.round(moment.timestampMs / 1000)} 秒附近。` : "没有可定位的回看片段。"}这和你的实际感受一致吗？你当时是主动调整、感觉累了，还是观察不准确？`,
     feedback: null };
 }
 
