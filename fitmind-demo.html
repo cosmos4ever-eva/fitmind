@@ -75,7 +75,7 @@
           <div class="video-actions">
             <button id="analyze-button" class="primary-button" type="button" disabled>开始观察</button>
             <button id="clear-button" class="ghost-button" type="button">换一个视频</button>
-            <button id="export-report-button" class="ghost-button hidden" type="button">下载动作报告</button>
+            <button id="export-report-button" class="ghost-button hidden" type="button">导出报告 PDF</button>
           </div>
           <p class="camera-guide">拍摄建议：横屏、固定机位、全身入镜；身体侧面朝向镜头，髋、膝和脚踝不要被家具遮挡。</p>
         </div>
@@ -136,12 +136,7 @@
 
       </div>
 
-      <div id="agent-decision-panel" class="hidden">
-        <div class="feedback-actions">
-          <button id="confirm-session-button" class="primary-button" type="button">保存本次训练</button>
-        </div>
-        <p id="memory-status" class="memory-status" role="status"></p>
-      </div>
+
       <details class="measurement-details">
         <summary>补充本次感受</summary>
       <form id="review-feedback" class="feedback-form">
@@ -149,10 +144,16 @@
         <label>观察符合实际吗？<select id="feedback-accuracy"><option value="unconfirmed">尚未确认</option value="accurate">基本符合</option><option value="partial">部分不准</option><option value="uncertain">无法判断</option></select></label>
         <label>补充或纠正<textarea id="feedback-note" maxlength="2000" placeholder="例如：这一段是在调整机位，并不是动作幅度下降。"></textarea></label>
         <label class="check-line"><input id="feedback-consent" type="checkbox">确认将这次反馈与动作报告保存在当前浏览器，不自动改变提醒偏好</label>
-        <div class="feedback-actions"><button class="primary-button" type="submit">保存本次复盘</button><button id="download-review" class="ghost-button" type="button">下载复盘记录</button></div>
+        <div class="feedback-actions"><button class="primary-button" type="submit">保存本次复盘</button><button id="download-review" class="ghost-button" type="button">导出复盘 PDF</button></div>
         <p id="feedback-status" class="feedback-status" role="status"></p>
       </form>
       </details>
+      <div id="agent-decision-panel" class="hidden">
+        <div class="feedback-actions">
+          <button id="confirm-session-button" class="primary-button" type="button">保存本次训练</button><button id="export-pdf-button" class="ghost-button" type="button">导出 PDF</button>
+        </div>
+        <p id="memory-status" class="memory-status" role="status"></p>
+      </div>
     </section>
 
     <section id="saved-reviews" class="panel hidden" aria-live="polite" aria-label="已保存的复盘纠正"></section>
@@ -296,6 +297,6 @@
   <footer class="demo-footer">
     <span>FITMIND / 让每一次练习都有回响</span>
   </footer>
-  <script type="module" src="fitmind-demo.js?v=20261204-10"></script>
+  <script type="module" src="fitmind-demo.js?v=20261204-11"></script>
 </body>
 </html>

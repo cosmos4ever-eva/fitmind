@@ -589,13 +589,7 @@ analyzeButton.addEventListener("click", runAnalysis);
 clearButton.addEventListener("click", clearVideo);
 exportReportButton.addEventListener("click", () => {
   if (!lastMotionReport) return;
-  const blob = new Blob([readableReport(lastMotionReport)], { type: "text/html;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `FitMind-训练报告.html`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  printTrainingReport(lastMotionReport);
 });
 reviewMoments.addEventListener("click", (event) => {
   const button = event.target.closest("[data-seek-ms]");
@@ -718,12 +712,27 @@ function renderSavedReviews() {
   }
 }
 
-function downloadReviewRecord(record) {
-  const blob = new Blob([readableReport(record.report, record)], { type: "text/html;charset=utf-8" });
-  const url = URL.createObjectURL(blob), link = document.createElement("a");
-  link.href = url; link.download = `FitMind-训练复盘.html`; link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+function printTrainingReport(report, review) {
+  const frame = document.createElement("iframe");
+  frame.title = "训练报告打印预览";
+  frame.style.cssText = "position:fixed;left:-10000px;width:800px;height:1000px;border:0";
+  frame.onload = async () => {
+    await frame.contentDocument.fonts.ready;
+    frame.contentWindow.focus();
+    frame.contentWindow.print();
+  };
+  frame.srcdoc = readableReport(report, review);
+  document.body.append(frame);
+  setTimeout(() => frame.remove(), 300000);
 }
+function downloadReviewRecord(record) {
+  printTrainingReport(record.report, record);
+}
+document.querySelector("#export-pdf-button").addEventListener("click", () => {
+  if (!lastMotionReport) return;
+  downloadReviewRecord(reviewRecord());
+  memoryStatus.textContent = "请在打印窗口选择「另存为 PDF」。";
+});
 
 document.querySelector("#review-feedback").addEventListener("submit", (event) => {
   event.preventDefault();
@@ -747,7 +756,7 @@ document.querySelector("#download-review").addEventListener("click", () => {
   if (!lastMotionReport) return;
   try { downloadReviewRecord(reviewRecord()); }
   catch (error) { document.querySelector("#feedback-status").textContent = error.message; return; }
-  document.querySelector("#feedback-status").textContent = "已下载当前复盘记录；下载不会自动保存到浏览器记忆。";
+  document.querySelector("#feedback-status").textContent = "请在打印窗口选择「另存为 PDF」。";
 });
 
 renderSavedReviews();
