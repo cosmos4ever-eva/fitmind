@@ -429,31 +429,7 @@ function renderHistory() {
     summary.textContent = `${count.value} 次（${count.source === "user-confirmed" ? "用户确认" : "模型预测"}，原始 ${count.original}） · 幅度保留 ${report.metrics.amplitudeRetentionPercent}% · 躯干漂移 ${report.metrics.maxTorsoDriftDegrees}°`;
     const badge = document.createElement("b");
     badge.textContent = "已确认";
-    const details = document.createElement("details");
-    const toggle = document.createElement("summary"); toggle.textContent = "查看依据与纠正次数";
-    const evidence = document.createElement("p");
-    evidence.textContent = `动作：${report.exerciseId}；算法：${report.provenance?.algorithmVersion || "未记录"}；报告：${report.workoutId}。原始视频不保存在历史中。`;
-    const form = document.createElement("form"); form.className = "history-correction";
-    const label = document.createElement("label"); label.textContent = "实际完成次数 ";
-    const input = document.createElement("input"); input.type = "number"; input.min = "0"; input.max = "999"; input.step = "1"; input.required = true; input.value = count.value; label.append(input);
-    const save = document.createElement("button"); save.type = "submit"; save.className = "ghost-button"; save.textContent = "保存纠正";
-    const message = document.createElement("p"); message.setAttribute("role", "status");
-    form.append(label, save);
-    form.addEventListener("submit", event => {
-      event.preventDefault();
-      const key = "fitmind.confirmed-reviews.v1";
-      try {
-        const existing = readLocalList(key);
-        const prior = existing.find(r => r.report?.workoutId === report.workoutId);
-        const record = createReviewRecord({report, actualCount:input.value});
-        if (prior) {record.feedback = prior.feedback; record.correction.events = prior.correction?.events || []; record.correction.durationSeconds = prior.correction?.durationSeconds;}
-        if (!writeLocalList(key, [record, ...existing.filter(r => r.report?.workoutId !== report.workoutId)].slice(0,20))) {message.textContent = "未能保存，请检查浏览器存储设置。"; return;}
-        renderHistory(); renderSessionPolicy();
-        if (lastMotionReport) renderComparison(lastMotionReport);
-      } catch(error) { message.textContent = error.message; }
-    });
-    details.append(toggle, evidence, form, message);
-    row.append(date, summary, badge, details);
+    row.append(date, summary, badge);
     historyList.appendChild(row);
   }
 }
