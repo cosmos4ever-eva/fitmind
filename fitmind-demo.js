@@ -420,20 +420,6 @@ function renderHistory() {
     trendBox.append(table);
   }
   historyList.append(trendBox);
-  for (const report of reports) {
-    const row = document.createElement("article");
-    row.className = "history-row";
-    const date = document.createElement("time");
-    date.dateTime = report.capturedAt;
-    date.textContent = formatLocalDate(report.capturedAt);
-    const summary = document.createElement("span");
-    const count = resolveRepCount(report, readLocalList("fitmind.confirmed-reviews.v1"));
-    summary.textContent = `${count.value} 次（${count.source === "user-confirmed" ? "用户确认" : "模型预测"}，原始 ${count.original}） · 幅度保留 ${report.metrics.amplitudeRetentionPercent}% · 躯干漂移 ${report.metrics.maxTorsoDriftDegrees}°`;
-    const badge = document.createElement("b");
-    badge.textContent = "已确认";
-    row.append(date, summary, badge);
-    historyList.appendChild(row);
-  }
 }
 
 function renderKnowledgeResult(result) {
