@@ -2,9 +2,8 @@ import { agentApiRoot } from "./fitmind-deployment.mjs";
 import { activeSession, newAgentSession, localAgentPlan, applyAgentTurn, decideCandidate, recordAgentBehavior } from "./fitmind-agent.mjs";
 import { answerKnowledgeQuestion } from "./fitmind-rag.mjs";
 import { answerWithEmbeddings } from "./fitmind-embedding.mjs";
-import { compareWithPreviousWorkout } from "./fitmind-history.mjs";
-import { resolveRepCount } from "./fitmind-memory.mjs";
 import { createReflection, captureReflection } from "./fitmind-reflection.mjs";
+import { createBrowserMcp } from "./fitmind-mcp-browser.mjs";
 
 const SESSION_KEY = "fitmind.agent-session.v1";
 const API_ROOT = agentApiRoot();
@@ -18,6 +17,17 @@ function saveSession(session) {
 
 export function initAgentChat({ getMemory, setMemory, getReport, getHistory, getReviews, onChange, onSaveReflection, onSeek }) {
   const $ = id => document.getElementById(id);
+  const mcp = createBrowserMcp({ getMemory, setMemory, getReport, getHistory, getReviews });
+  async function callMcp(name, args) {
+    const result = await mcp.call(name, args);
+    lastTrace.push(mcp.getTrace().at(-1));
+    return result;
+  }
+  async function persistPreferences(next, previous) {
+    if (JSON.stringify(next) === JSON.stringify(previous)) return;
+    await mcp.commitPreferences(next, previous);
+    lastTrace.push(mcp.getTrace().at(-1));
+  }
   let configured = false, busy = false, lastTrace = [], mode = "本地模式：有限的偏好识别，未调用大模型";
   let session = readAgentSession();
   const append = text => {
@@ -61,32 +71,42 @@ export function initAgentChat({ getMemory, setMemory, getReport, getHistory, get
         : reflection.feedback ? `你的感受：${reflection.feedback.text}（${reflection.saved ? "已保存" : "尚未保存"}）` : "";
     }
   }
-  function confirm(category, accept) {
+  async function confirm(category, accept) {
+    if (busy) return;
+    busy = true; render();
     try {
-      const result = decideCandidate({ session, memories: getMemory(), category, accept });
-      if (accept && !setMemory(result.memories)) throw new Error("浏览器阻止了保存，长期记忆尚未更新。");
+      const { memories } = await callMcp("read_preferences");
+      const result = decideCandidate({ session, memories, category, accept });
+      if (accept) await persistPreferences(result.memories, memories);
       session = result.session;
       append(accept ? "已记住这项偏好，之后会按它调整；你可以随时让我忘记。" : "好的，这项推测不会写入长期记忆。");
-      lastTrace = [{ tool: "confirm_memory", accepted: accept, category }];
+      lastTrace.push({ tool: "confirm_memory", accepted: accept, category });
       onChange(); render();
     } catch (error) { $("agent-status").textContent = error.message; }
+    finally { busy = false; render(); }
   }
   async function toolAnswer(intent, message) {
     if (/记得|记住了什么|刚才.*(?:说了什么|要求|安排)|今天.*安排|本次.*要求/u.test(message)) {
       const temporary = Object.entries(session.temporary).map(([key, item]) => key === "time-budget" ? `${item.value} 分钟` : item.value);
-      return `本次要求：${temporary.join("；") || "尚未记录"}。长期偏好：${getMemory().map(item => item.value).join("；") || "尚未记录"}。`;
+      const { memories } = await callMcp("read_preferences");
+      return `本次要求：${temporary.join("；") || "尚未记录"}。长期偏好：${memories.map(item => item.value).join("；") || "尚未记录"}。`;
     }
     const report = getReport();
+    // Explicit data requests must still execute when the planner returns general chat.
+    if (/训练记录|历史记录|保存过/u.test(message)) intent = "review";
+    if (/和上次|与上次|比较.*训练|训练.*比较|最近两次/u.test(message)) intent = "compare";
     if (/疼|痛|受伤|诊断|治疗/u.test(message)) intent = "knowledge";
     if (intent === "review") {
-      lastTrace.push({ tool: "read_workout", workoutId: report?.workoutId ?? null });
-      if (!report || report.status !== "ready") return "当前没有可用于复盘的有效报告，请先分析一段视频；我不会补写次数或动作表现。";
-      const count = resolveRepCount(report, getReviews());
+      if (/历史|记录|保存过/u.test(message)) {
+        const { reports } = await callMcp("read_training_history");
+        return reports.length ? `已保存 ${reports.length} 次训练。最近一次记录了 ${reports[0].metrics.repCount} 次动作，可以继续问我和上次的区别。` : "还没有保存的训练记录。";
+      }
+      const { report: evidence, count } = await callMcp("read_workout", report ? {workoutId:report.workoutId} : {});
+      if (!evidence || evidence.status !== "ready") return "还没有可用的训练报告，请先分析并保存一次训练。";
       return `本次记录 ${count.value} 次（${count.source === "user-confirmed" ? "用户确认" : "模型预测"}；原始预测 ${count.original} 次）。次数不代表动作质量合格，可在报告中回看并纠正。`;
     }
     if (intent === "compare") {
-      lastTrace.push({ tool: "compare_workouts" });
-      const comparison = compareWithPreviousWorkout(report, getHistory(), getReviews());
+      const comparison = await callMcp("compare_workouts", report ? {workoutId:report.workoutId} : {});
       if (comparison.status !== "comparable") return `${comparison.reason}，目前无法进行可靠的跨次比较。`;
       const change = comparison.changes.repCount;
       return `次数从上次 ${change.previous} 次变为本次 ${change.current} 次。上次来源：${change.previousSource === "user-confirmed" ? "用户确认" : "模型预测"}；本次来源：${change.currentSource === "user-confirmed" ? "用户确认" : "模型预测"}。${comparison.versionNote}次数更多不自动代表表现更好。`;
@@ -107,16 +127,17 @@ export function initAgentChat({ getMemory, setMemory, getReport, getHistory, get
     const requestWorkoutId = getReport()?.workoutId;
     session = activeSession(session);
     if (session.pending.length === 1 && /^(是的?|好|好的|记住|不用|不用记住|不要)$/u.test(message)) {
-      confirm(session.pending[0].category, !/不用|不要/u.test(message)); $("agent-input").value = ""; return;
+      await confirm(session.pending[0].category, !/不用|不要/u.test(message)); $("agent-input").value = ""; return;
     }
     busy = true; $("agent-status").textContent = "正在理解并读取相关记忆…"; render();
     let plan = localAgentPlan(message);
-    lastTrace = [{ tool: "read_memory", longTerm: getMemory().length, sessionTurns: session.turns.length }];
+    lastTrace = [];
     try {
+      const { memories } = await callMcp("read_preferences");
       if (configured && $("agent-use-model").checked) {
         try {
           const response = await fetch(`${API_ROOT}/chat`, { method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ message, turns: session.turns, memory: getMemory(), session: session.temporary }), signal: AbortSignal.timeout(35000) });
+            body: JSON.stringify({ message, turns: session.turns, memory: memories, session: session.temporary }), signal: AbortSignal.timeout(35000) });
           if (!response.ok) throw new Error(response.status === 429 ? "请求较频繁，请稍后再试" : "模型服务暂不可用");
           const data = await response.json(); plan = data.plan;
           mode = `模型已调用：${data.model}${data.framework === "langgraph" ? " · LangGraph" : ""}`;
@@ -128,10 +149,10 @@ export function initAgentChat({ getMemory, setMemory, getReport, getHistory, get
         }
       } else mode = "本地模式：有限的偏好识别，未调用大模型";
       let result;
-      try { result = applyAgentTurn({ session, memories: getMemory(), message, plan }); }
-      catch { result = applyAgentTurn({ session, memories: getMemory(), message, plan: localAgentPlan(message) }); mode = "模型输出不合规范：本轮使用本地有限识别"; }
+      try { result = applyAgentTurn({ session, memories, message, plan }); }
+      catch { result = applyAgentTurn({ session, memories, message, plan: localAgentPlan(message) }); mode = "模型输出不合规范：本轮使用本地有限识别"; }
+      await persistPreferences(result.memories, memories);
       session = result.session; lastTrace.push(...result.trace);
-      if (!setMemory(result.memories)) throw new Error("浏览器阻止了长期记忆保存；本轮不能确认已记住偏好。");
       const before = session.reflection;
       session.reflection = getReport()?.workoutId === requestWorkoutId ? captureReflection(before, getReport(), message, Date.now(), result.reflectionAnswer) : before;
       const captured = session.reflection !== before;
@@ -139,7 +160,7 @@ export function initAgentChat({ getMemory, setMemory, getReport, getHistory, get
         session.pending = session.pending.map(item => item.evidence === message ? { ...item, workoutId: session.reflection.workoutId } : item);
         lastTrace.push({ tool: "record_session_reflection", workoutId: session.reflection.workoutId, source: "user-self-report" }); }
       const answer = /疼|痛|受伤|诊断|治疗/u.test(message) ? await toolAnswer("knowledge", message)
-        : captured ? "了解，这是你对这次训练的补充，不是画面能够确定的原因。已放入本次会话；如希望下次参考，请点击保存反馈。长期偏好仍单独确认。" : await toolAnswer(result.intent, message)
+        : captured ? "已记录这次感受，点击「保存本次训练」后可留作下次参考。" : await toolAnswer(result.intent, message)
           || (session.reflection?.state === "awaiting" && !result.notices.length ? "这句话是在解释刚才那段动作吗？可以补充它与片段的关系；确认前不会写入训练反馈。" : "");
       const safeChat = result.intent === "chat" && !/[\d]|记住|保存|删除|诊断|治疗|保证|肌肉|瘦|减脂/u.test(result.reply) ? result.reply : "";
       append([...result.notices, answer || (result.notices.length ? "" : safeChat || "你可以告诉我本次要求、长期提醒偏好，或询问这次报告与历史变化。")].filter(Boolean).join("\n"));
@@ -171,6 +192,16 @@ export function initAgentChat({ getMemory, setMemory, getReport, getHistory, get
   setInterval(() => { if (!busy && session.expiresAt <= Date.now()) render(); }, 30000);
   render();
   return {
+    getMcpTrace: () => mcp.getTrace(),
+    close: () => mcp.close(),
+    async deletePreference(category) {
+      if (busy) throw new Error("请等待当前回复完成。");
+      const { memories } = await callMcp("read_preferences");
+      await persistPreferences(memories.filter(m=>m.category!==category), memories);
+      delete session.temporary[category];
+      session.pending = session.pending.filter(item=>item.category!==category);
+      saveSession(session); onChange(); render();
+    },
     saveReviewFeedback() {
       if (busy) throw new Error("回复正在处理中，请稍后再保存训练。");
       session = activeSession(session);

@@ -2,6 +2,7 @@ import { readFile, readdir, mkdir, writeFile } from "node:fs/promises";
 import { resolve, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+import "./build-browser-mcp.mjs";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const out = resolve(root, "dist/server");
 await mkdir(out, { recursive: true });

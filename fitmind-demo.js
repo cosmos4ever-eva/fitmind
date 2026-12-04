@@ -1,4 +1,4 @@
-import { initAgentChat, readAgentSession } from "./fitmind-chat-ui.mjs?v=20261204-10";
+import { initAgentChat, readAgentSession } from "./fitmind-chat-ui.mjs?v=20261205-mcp1";
 import { readableReport } from "./fitmind-readable-report.mjs?v=20261205-2";
 import { trainingProfile } from "./fitmind-profile.mjs?v=20261205-7";
 import { effectiveAgentMemory } from "./fitmind-agent.mjs";
@@ -720,11 +720,11 @@ function renderMemoryManager() {
     edit.textContent = "告诉 Agent 更正";
     edit.addEventListener("click", () => agentChat?.focus(memory.category === "reminder-preference" ? "以后请恢复默认提醒" : "以后训练重点改为"));
     const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "删除";
-    remove.addEventListener("click", () => {
-      const saved = writeLocalList(MEMORY_KEY, readLocalList(MEMORY_KEY).filter(item => item.category !== memory.category));
-      document.querySelector("#memory-manager-status").textContent = saved ? "记忆已删除，下次策略已更新；训练报告不受影响。" : "浏览器阻止了删除，请重试。";
-      if (saved) agentChat?.forget(memory.category);
-      renderMemoryManager(); renderSessionPolicy();
+    remove.addEventListener("click", async () => {
+      try {
+        await agentChat.deletePreference(memory.category);
+        document.querySelector("#memory-manager-status").textContent = "偏好已删除。";
+      } catch (error) { document.querySelector("#memory-manager-status").textContent = error.message; }
     });
     row.append(text, provenance, edit, remove); list.append(row);
   }

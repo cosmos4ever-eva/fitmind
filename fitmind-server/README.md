@@ -1,4 +1,10 @@
-# FitMind local persistence and optional MCP adapter
+# FitMind browser MCP and local persistence
+
+## Active browser integration
+
+The web conversation uses `src/browser-mcp.mjs`, bundled as `../fitmind-mcp-browser.mjs`, with the official MCP Client, McpServer and InMemoryTransport. It reads the existing browser history and preferences directly through host adapters. No JSON import or separate server process is needed. Tools: `read_training_history`, `read_workout`, `compare_workouts`, `read_preferences`, `apply_preferences`. Preference writes require a one-use application grant and an unchanged prior snapshot; inferred preferences require user confirmation. Run `npm run build:mcp` from the repository root after installing both root and fitmind-server dependencies.
+
+The following SQLite/stdio adapter is independent of the browser integration and does not synchronize browser data.
 
 This folder is the optional persistence seam behind the browser motion prototype. It stores only structured `MotionReport v1` documents; it does not receive or persist raw videos or landmark frames. The MCP server is an adapter for model hosts and external integrations, not part of the real-time reminder loop.
 
@@ -24,7 +30,7 @@ The stdio server exposes:
 - Tool `compare_workouts`: same-exercise, scoreable-report comparison.
 - Tool `propose_memory_update`: creates a candidate but cannot confirm it.
 
-To connect a real browser result, click **导出 MotionReport** in the FitMind page and import the downloaded JSON:
+For a separately obtained structured MotionReport JSON fixture, the independent SQLite demo supports:
 
 ```powershell
 npm run import:report -- "C:\path\to\workout.motion-report.json"
@@ -64,7 +70,7 @@ Run `npm run start:agent` to serve the app and `/api/agent/chat` at http://127.0
 
 The adapter binds loopback, allows same-origin requests, limits input size, and never returns upstream error bodies. It is a local development service, not an authenticated public deployment. The API key stays server-side. It sends only bounded conversation and preference context to the provider; motion reports are handled by deterministic browser tools.
 
-Browser Agent memory uses sessionStorage/localStorage and is separate from this folder's optional MCP SQLite demonstration. The model proposes a plan, the application validates it and executes allowed tools. Explicit user instructions authorize preference writes; inferred preferences require a separate user confirmation. Knowledge answers still use the existing cited, refusal-capable retrieval templates rather than unconstrained model generation.
+Browser Agent memory uses sessionStorage/localStorage and is separate from this folder's optional MCP SQLite demonstration. The model proposes a plan, the application validates it and executes browser MCP tools. Explicit user instructions authorize preference writes; inferred preferences require a separate user confirmation. Knowledge answers still use the existing cited, refusal-capable retrieval templates rather than unconstrained model generation.
 
 ## LangChain and LangGraph runtime
 

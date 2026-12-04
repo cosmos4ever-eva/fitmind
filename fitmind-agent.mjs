@@ -71,7 +71,7 @@ export function validateAgentPlan(plan, message) {
 
 export function localAgentPlan(message) {
   const intent = /上次|比较|进步|变化/u.test(message) ? "compare"
-    : /这次.*(?:怎么样|表现|做了|几次)|本次.*(?:报告|分析)/u.test(message) ? "review"
+    : /这次.*(?:怎么样|表现|做了|几次)|本次.*(?:报告|分析)|训练记录|历史记录|保存过/u.test(message) ? "review"
       : /怎么|为什么|应该|注意|疼|痛|受伤/u.test(message) ? "knowledge" : "memory";
   return { intent, memories: [], reply: "" };
 }

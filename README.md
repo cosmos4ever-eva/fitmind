@@ -13,7 +13,7 @@ FitMind 是一个面向居家跟练场景的本地视频复盘原型。它在浏
 - 有引用、能拒答的本地运动知识 RAG
 - RAG 自动化评测工作台，覆盖检索、引用、拒答与个性化证据门
 - 真实视频验收工作台，可记录 Ground Truth、误差、拒答与 Bad Case
-- 可选的本地 MCP 记忆服务实验
+- 网页对话通过 MCP 读取训练记录、比较训练和管理偏好
 
 原始视频只在浏览器本地处理，不会上传到服务端。当前教练建议主要来自确定性规则，并不等同于经过真人教练验证的实时指导。
 
@@ -100,7 +100,15 @@ node --check fitmind-video-evaluation.js
 - “忘掉我的提醒偏好”或点击删除：移除长期偏好及同类临时要求、待确认候选。
 - 临时要求优先于长期偏好，结束会话恢复长期设置；支持一句话分别表达临时安排和长期偏好。
 
-短期对话和候选保存在 sessionStorage，长期偏好在当前浏览器的 localStorage；不跨设备同步，也未与可选 MCP 的 SQLite 存储打通。当前长期记忆支持提醒偏好和训练重点，时间预算仅作临时上下文。
+短期对话和候选保存在 sessionStorage，长期偏好在当前浏览器的 localStorage。网页对话通过官方 MCP SDK 的浏览器内客户端和服务端读取这些记录、执行比较与写入偏好，不需要导入文件。数据仍按浏览器站点隔离，不跨设备同步，也不与独立 stdio MCP 的 SQLite 数据库同步。当前长期记忆支持提醒偏好和训练重点，时间预算仅作临时上下文。
+
+### 网页 MCP 主流程
+
+`fitmind-chat-ui.mjs` → MCP Client → `InMemoryTransport` → `fitmind-server/src/browser-mcp.mjs` → 当前浏览器存储。
+
+提供 `read_training_history`、`read_workout`、`compare_workouts`、`read_preferences`、`apply_preferences` 五个工具，真实执行 MCP tools/list 和 tools/call。刷新后没有当前视频时，读取与比较使用已保存报告。长期偏好写入需要应用验证后的单次授权；模型推测仍需用户确认。比较沿用同用户、同动作和算法版本边界。
+
+这是一条浏览器内 MCP 连接，不是远程 MCP 服务。云端大模型负责理解意图，私有报告的查询与计算在浏览器执行。开发时先运行 `npm ci` 和 `npm ci --prefix fitmind-server`，再运行 `npm run build:mcp`；正常云构建也会刷新浏览器 bundle。`npm test` 包含实际 MCP 协议及网页事件链路测试。
 
 ### 启动真实模型
 
