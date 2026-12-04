@@ -1,6 +1,6 @@
 import { initAgentChat, readAgentSession } from "./fitmind-chat-ui.mjs?v=20261204-10";
 import { readableReport } from "./fitmind-readable-report.mjs?v=20261205-2";
-import { trainingProfile } from "./fitmind-profile.mjs";
+import { trainingProfile } from "./fitmind-profile.mjs?v=20261205-6";
 import { effectiveAgentMemory } from "./fitmind-agent.mjs";
 import { saveReflection, nextSessionBriefing } from "./fitmind-reflection.mjs";
 import { saveMemory, resolveRepCount } from "./fitmind-memory.mjs";
@@ -715,7 +715,6 @@ function renderProfile() {
   const profile = trainingProfile(readLocalList(HISTORY_KEY));
   document.querySelector("#profile-radar").innerHTML = profile.svg;
   document.querySelector("#profile-analysis").textContent = profile.analysis;
-  document.querySelector("#profile-scale").textContent = profile.scale;
   document.querySelector("#profile-date").textContent = profile.date ? `最近训练 · ${formatLocalDate(profile.date)}` : "尚未保存训练";
 }
 function renderMemoryManager() {
