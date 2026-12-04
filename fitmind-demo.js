@@ -1,4 +1,5 @@
 import { initAgentChat, readAgentSession } from "./fitmind-chat-ui.mjs?v=20261204-2";
+import { readableReport } from "./fitmind-readable-report.mjs";
 import { effectiveAgentMemory } from "./fitmind-agent.mjs";
 import { saveReflection, nextSessionBriefing } from "./fitmind-reflection.mjs";
 import { saveMemory, resolveRepCount } from "./fitmind-memory.mjs";
@@ -70,7 +71,6 @@ let lastDecision = null;
 let lastReminders = [];
 let lastComparison = null;
 let agentChat = null;
-let correctionEvents = [];
 
 function resetKnowledgeAnswer() {
   ragResultStatus.textContent = "WAITING";
@@ -96,8 +96,6 @@ function invalidateReview() {
   comparisonPanel.classList.add("hidden");
   document.querySelector("#empty-review").classList.remove("hidden");
   document.querySelector("#review-feedback").reset();
-  correctionEvents = [];
-  document.querySelector("#correction-events").replaceChildren();
   document.querySelector("#feedback-status").textContent = "";
   resetKnowledgeAnswer();
   clearCanvas();
@@ -591,13 +589,13 @@ analyzeButton.addEventListener("click", runAnalysis);
 clearButton.addEventListener("click", clearVideo);
 exportReportButton.addEventListener("click", () => {
   if (!lastMotionReport) return;
-  const blob = new Blob([JSON.stringify(lastMotionReport, null, 2)], { type: "application/json" });
+  const blob = new Blob([readableReport(lastMotionReport)], { type: "text/html;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `${lastMotionReport.workoutId}.motion-report.json`;
+  link.download = `FitMind-训练报告.html`;
   link.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 reviewMoments.addEventListener("click", (event) => {
   const button = event.target.closest("[data-seek-ms]");
@@ -694,45 +692,11 @@ document.querySelector(".rag-suggestions").addEventListener("click", (event) => 
 function reviewRecord() {
   return createReviewRecord({
     report: lastMotionReport,
-    actualCount: document.querySelector("#feedback-actual-count").value,
-    events: correctionEvents,
+    actualCount: "",
+    events: [],
     durationSeconds: video.duration,
     accuracy: document.querySelector("#feedback-accuracy").value,
     note: document.querySelector("#feedback-note").value.trim(),
-  });
-}
-
-function renderCorrections() {
-  const list = document.querySelector("#correction-events");
-  list.replaceChildren();
-  correctionEvents.forEach((event, index) => {
-    const item = document.createElement("li");
-    const seek = document.createElement("button");
-    seek.type = "button";
-    seek.textContent = `${(event.timestampMs / 1000).toFixed(2)} 秒 · ${event.kind === "missed" ? "漏计" : "多计"}`;
-    seek.addEventListener("click", () => { video.currentTime = event.timestampMs / 1000; });
-    const remove = document.createElement("button");
-    remove.type = "button"; remove.textContent = "撤销";
-    remove.addEventListener("click", () => { correctionEvents.splice(index, 1); renderCorrections(); });
-    item.append(seek, remove); list.append(item);
-  });
-}
-
-for (const [id, kind] of [["mark-missed", "missed"], ["mark-extra", "extra"]]) {
-  document.getElementById(id).addEventListener("click", () => {
-    const status = document.querySelector("#feedback-status");
-    if (!lastMotionReport || analysisRunning) { status.textContent = "请先完成一次分析。"; return; }
-    const entered = document.querySelector("#feedback-time").value;
-    const seconds = entered === "" ? video.currentTime : Number(entered);
-    if (!Number.isFinite(seconds) || seconds < 0 || seconds > video.duration) {
-      status.textContent = "请填写视频范围内的秒数。"; return;
-    }
-    const timestampMs = Math.round(seconds * 1000);
-    if (correctionEvents.some(event => event.kind === kind && event.timestampMs === timestampMs)) {
-      status.textContent = "这个时间点已经标记过了。"; return;
-    }
-    correctionEvents.push({ kind, timestampMs });
-    renderCorrections(); status.textContent = "已加入待保存纠正；可撤销，确认后再保存。";
   });
 }
 
@@ -753,9 +717,9 @@ function renderSavedReviews() {
 }
 
 function downloadReviewRecord(record) {
-  const blob = new Blob([JSON.stringify(record, null, 2)], { type: "application/json" });
+  const blob = new Blob([readableReport(record.report, record)], { type: "text/html;charset=utf-8" });
   const url = URL.createObjectURL(blob), link = document.createElement("a");
-  link.href = url; link.download = `${record.report.workoutId}.review.json`; link.click();
+  link.href = url; link.download = `FitMind-训练复盘.html`; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 

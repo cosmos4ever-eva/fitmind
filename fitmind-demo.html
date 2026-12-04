@@ -139,13 +139,9 @@
         <p id="memory-status" class="memory-status" role="status"></p>
       </div>
       <details class="measurement-details">
-        <summary>补充感受或纠正计数</summary>
+        <summary>补充本次感受</summary>
       <form id="review-feedback" class="feedback-form">
         <h3>你的感受，也值得记录</h3>
-        <label>实际完成次数（可选）<input id="feedback-actual-count" type="number" min="0" max="999" step="1" placeholder="回看后填写，原始预测会保留"></label>
-        <label>纠正时间点（秒）<input id="feedback-time" type="number" min="0" step="0.01" placeholder="留空则使用播放器当前时间"></label>
-        <div class="feedback-actions"><button id="mark-missed" class="ghost-button" type="button">这里漏计一次</button><button id="mark-extra" class="ghost-button" type="button">这里多计一次</button></div>
-        <ul id="correction-events" aria-label="本次计数纠正"></ul>
         <label>观察符合实际吗？<select id="feedback-accuracy"><option value="unconfirmed">尚未确认</option value="accurate">基本符合</option><option value="partial">部分不准</option><option value="uncertain">无法判断</option></select></label>
         <label>补充或纠正<textarea id="feedback-note" maxlength="2000" placeholder="例如：这一段是在调整机位，并不是动作幅度下降。"></textarea></label>
         <label class="check-line"><input id="feedback-consent" type="checkbox">确认将这次反馈与动作报告保存在当前浏览器，不自动改变提醒偏好</label>
@@ -309,6 +305,6 @@
     <span>FITMIND / 让每一次练习都有回响</span>
     <span>本地原型 · 仅描述可见动作，不提供专业动作评分</span>
   </footer>
-  <script type="module" src="fitmind-demo.js?v=20261204-2"></script>
+  <script type="module" src="fitmind-demo.js?v=20261204-3"></script>
 </body>
 </html>
