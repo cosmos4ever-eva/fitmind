@@ -106,3 +106,4 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var
 .motion-results .review-next-step{margin-top:26px;padding:0;border:0;border-radius:0;background:none}
 .review-next-step h3{margin:0 0 10px;color:#f3f4ef;font-size:16px;line-height:1.5}
 .review-next-step .review-safety-note{border:0;padding-top:0}
+#reflection-reply-form>button.primary-button{justify-self:start;width:auto;min-width:0;padding:12px 20px}
