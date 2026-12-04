@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="fitmind-demo.css" />
   <link rel="stylesheet" href="fitmind-motion.css" />
-  <link rel="stylesheet" href="fitmind-workspace.css?v=20261204-5" />
+  <link rel="stylesheet" href="fitmind-workspace.css?v=20261204-6" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 </head>
 <body>
@@ -101,14 +101,13 @@
           <div id="review-moments" class="review-moments"></div>
           <div id="agent-chat" aria-label="本次训练对话复盘">
       <div id="agent-reflection" class="agent-candidate" hidden>
-        <h3>一起回看这次训练</h3><p id="reflection-question"></p>
+        <p id="reflection-question"></p>
         <div class="feedback-actions"><button id="reflection-seek" type="button">回看这个片段</button><button id="reflection-skip" type="button">本次跳过</button></div>
         <p id="reflection-feedback"></p>
-        <button id="reflection-save" type="button" disabled>保存这次反馈与报告，供下次参考</button>
-        <p>直接在下方回复即可。你的解释与系统观察分开记录；保存本次反馈不会自动保存长期偏好。</p>
+        <button id="reflection-save" type="button" disabled>保存感受</button>
       </div>
       <form id="reflection-reply-form" class="feedback-form">
-        <label for="reflection-reply">回复本次复盘</label>
+        <label for="reflection-reply">描述当时的感受</label>
         <textarea id="reflection-reply" maxlength="2000" required placeholder="例如：当时在调整姿势，没有感觉累。"></textarea>
         <button class="primary-button" type="submit">发送回复</button>
       </form>
@@ -307,6 +306,6 @@
     <span>FITMIND / 让每一次练习都有回响</span>
     <span>本地原型 · 仅描述可见动作，不提供专业动作评分</span>
   </footer>
-  <script type="module" src="fitmind-demo.js?v=20261204-3"></script>
+  <script type="module" src="fitmind-demo.js?v=20261204-6"></script>
 </body>
 </html>

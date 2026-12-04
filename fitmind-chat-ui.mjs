@@ -58,7 +58,7 @@ export function initAgentChat({ getMemory, setMemory, getReport, getHistory, get
     if (valid) {
       $("reflection-question").textContent = reflection.question;
       $("reflection-feedback").textContent = reflection.state === "skipped" ? "已跳过，本次不会形成对话复盘记录。"
-        : reflection.feedback ? `你补充：${reflection.feedback.text}（用户自述，${reflection.saved ? "已确认保存" : "尚未保存"}；不是系统测量）。` : "可以描述当时的感受，也可以纠正我的观察。";
+        : reflection.feedback ? `你的感受：${reflection.feedback.text}（${reflection.saved ? "已保存" : "尚未保存"}）` : "";
       $("reflection-seek").disabled = busy || reflection.timestampMs === null;
       $("reflection-skip").disabled = busy || reflection.saved || reflection.state === "skipped";
       $("reflection-save").disabled = busy || reflection.state !== "answered" || !!reflection.saved;

@@ -84,7 +84,9 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var
 @media(max-width:600px){#policy-editor .policy-grid{grid-template-columns:1fr;gap:16px}}
 #policy-editor .feedback-actions{margin-top:18px}
 #agent-decision-panel{margin-top:28px}
-#review-moments + #agent-chat{margin-top:20px;padding-top:20px;border-top:1px solid var(--line)}
+#review-moments + #agent-chat{margin-top:20px;padding-top:0;border-top:0}
+#agent-chat #reflection-reply-form{border-top:0;padding-top:0;margin-top:18px}
+#reflection-feedback:empty{display:none}
 #agent-chat #agent-reflection{border:0;padding:0;margin:0}
 #agent-chat #agent-reflection h3{font-size:18px}
 #agent-chat #reflection-reply-status{white-space:pre-wrap;line-height:1.7}
