@@ -437,6 +437,7 @@ function renderHistory() {
 }
 
 function renderKnowledgeResult(result) {
+  document.querySelector("#rag-result").classList.remove("hidden");
   const answered = result.status === "answered";
   ragResultStatus.textContent = answered ? "GROUNDED" : "REFUSED";
   ragResultStatus.className = `risk-badge ${answered ? "risk-low" : "risk-muted"}`;
@@ -477,6 +478,7 @@ function renderKnowledgeResult(result) {
 let ragRequestId = 0;
 document.querySelector("#embedding-cancel").addEventListener("click", cancelEmbedding);
 async function askKnowledge(query) {
+  if (!query.trim()) return;
   const requestId = ++ragRequestId;
   const report = lastMotionReport;
   const result = await answerWithEmbeddings({ query, motionReport: report, onProgress: text => {
