@@ -240,7 +240,6 @@
       </div>
       <div class="rag-layout">
         <div>
-          <p class="rag-intro">询问侧卧抬腿、屈膝侧卧动作、训练难度递增或安全边界。涉及“我这次”的问题只会在已有可评分 MotionReport 时回答。</p>
           <div class="rag-suggestions" aria-label="运动知识快捷问题">
             <button type="button" data-rag-question="侧卧抬腿动作要注意什么？">侧卧抬腿要注意什么？</button>
             <button type="button" data-rag-question="如何逐步增加训练难度？">如何逐步增加难度？</button>
@@ -253,8 +252,7 @@
               <button class="primary-button" type="submit">检索并回答</button>
             </div>
           </form>
-          <p class="rag-boundary">知识检索使用浏览器本地中文 Embedding 与词项混合排序，答案保留受控引用和拒答。首次检索需下载约24MB模型权重及推理运行库，之后使用缓存；加载失败会明确降级。对话由云端 LangGraph 编排，不提供疾病诊断、损伤判断或治疗方案。</p>
-          <p id="embedding-status" role="status">语义模型按需加载，不上传视频或关键点。</p>
+          <p id="embedding-status" role="status"></p>
           <button id="embedding-cancel" class="ghost-button" type="button" hidden>停止加载，使用词项检索</button>
           <a class="rag-evaluation-link" href="fitmind-rag-evaluation.html">查看 RAG 自动化评测工作台</a>
         </div>
