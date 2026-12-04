@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="fitmind-demo.css" />
   <link rel="stylesheet" href="fitmind-motion.css" />
-  <link rel="stylesheet" href="fitmind-workspace.css?v=20261204-6" />
+  <link rel="stylesheet" href="fitmind-workspace.css?v=20261204-8" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 </head>
 <body>
@@ -97,28 +97,11 @@
           <h2 id="review-title">本次复盘</h2>
           <p id="review-summary" class="review-summary"></p>
           <div id="review-takeaways" class="review-takeaways"></div>
-          <h3 class="review-moments-title">建议回看的片段</h3>
-          <div id="review-moments" class="review-moments"></div>
-          <div id="agent-chat" aria-label="本次训练对话复盘">
-      <div id="agent-reflection" class="agent-candidate" hidden>
-        <p id="reflection-question"></p>
-        <div class="feedback-actions"><button id="reflection-seek" type="button">回看这个片段</button><button id="reflection-skip" type="button">本次跳过</button></div>
-        <p id="reflection-feedback"></p>
-      </div>
-      <form id="reflection-reply-form" class="feedback-form">
-        <label for="reflection-reply">描述当时的感受</label>
-        <textarea id="reflection-reply" maxlength="2000" required placeholder="例如：当时在调整姿势，没有感觉累。"></textarea>
-        <button class="primary-button" type="submit">发送回复</button>
-      </form>
-      <p id="reflection-reply-status" role="status"></p>
-          </div>
-        </div>
-        <aside class="review-next-step">
-          <span class="panel-label">接下来可以怎么做</span>
+        <section class="review-next-step">
+          <h3>接下来可以怎么做</h3>
           <p id="review-next-step"></p>
           <div class="review-safety-note">出现疼痛、麻木或异常不适时，请停止训练并咨询专业人员。</div>
-        </aside>
-      </div>
+        </section>
       <details id="measurement-details" class="measurement-details">
         <summary>查看分析数据与说明</summary>
         <p>这些数字用于支持上面的文字复盘。它们只描述画面中的变化，不代表专业动作评分。</p>
@@ -144,6 +127,25 @@
           </ul>
         </div>
       </details>
+          <h3 class="review-moments-title">建议回看的片段</h3>
+          <div id="review-moments" class="review-moments"></div>
+          <div id="agent-chat" aria-label="本次训练对话复盘">
+      <div id="agent-reflection" class="agent-candidate" hidden>
+        <p id="reflection-question"></p>
+        <div class="feedback-actions"><button id="reflection-seek" type="button">回看这个片段</button><button id="reflection-skip" type="button">本次跳过</button></div>
+        <p id="reflection-feedback"></p>
+      </div>
+      <form id="reflection-reply-form" class="feedback-form">
+        <label for="reflection-reply">描述当时的感受</label>
+        <textarea id="reflection-reply" maxlength="2000" required placeholder="例如：当时在调整姿势，没有感觉累。"></textarea>
+        <button class="primary-button" type="submit">发送回复</button>
+      </form>
+      <p id="reflection-reply-status" role="status"></p>
+          </div>
+        </div>
+
+      </div>
+
       <div id="agent-decision-panel" class="hidden">
         <div class="feedback-actions">
           <button id="confirm-session-button" class="primary-button" type="button">保存本次训练</button>

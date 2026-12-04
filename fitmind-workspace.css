@@ -102,3 +102,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var
 .measurement-details .metric-grid{margin-top:16px}.measurement-details .result-boundary{margin-top:20px;padding:18px 20px;border:1px solid var(--line);border-radius:12px}.measurement-details .result-boundary ul{margin-bottom:0;font-size:13px}
 @media(max-width:1000px){.motion-results .review-grid{grid-template-columns:1fr}.review-next-step{width:100%}}
 @media(max-width:600px){.motion-results .review-grid h2{font-size:24px}.review-takeaways article{padding:16px}.measurement-details>summary{width:auto}.measurement-details .metric-grid{grid-template-columns:1fr}}
+.motion-results .review-grid{grid-template-columns:minmax(0,1fr)}
+.motion-results .review-next-step{margin-top:26px;padding:0;border:0;border-radius:0;background:none}
+.review-next-step h3{margin:0 0 10px;color:#f3f4ef;font-size:16px;line-height:1.5}
+.review-next-step .review-safety-note{border:0;padding-top:0}
