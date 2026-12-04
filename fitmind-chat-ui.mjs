@@ -51,7 +51,7 @@ export function initAgentChat({ getMemory, setMemory, getReport, getHistory, get
     $("agent-send").disabled = busy; $("agent-new-session").disabled = busy;
     const replyButton = $("reflection-reply-form").querySelector("button");
     replyButton.disabled = busy;
-    $("reflection-reply-status").textContent = busy ? "正在回复…" : [session.turns.filter(turn => turn.role === "assistant").at(-1)?.content, $("agent-status").textContent].filter(Boolean).join("\n");
+    $("reflection-reply-status").textContent = busy ? "正在回复…" : "";
     const reflection = session.reflection;
     const valid = reflection && getReport()?.workoutId === reflection.workoutId;
     $("agent-reflection").hidden = !valid;
@@ -61,7 +61,6 @@ export function initAgentChat({ getMemory, setMemory, getReport, getHistory, get
         : reflection.feedback ? `你的感受：${reflection.feedback.text}（${reflection.saved ? "已保存" : "尚未保存"}）` : "";
       $("reflection-seek").disabled = busy || reflection.timestampMs === null;
       $("reflection-skip").disabled = busy || reflection.saved || reflection.state === "skipped";
-      $("reflection-save").disabled = busy || reflection.state !== "answered" || !!reflection.saved;
     }
   }
   function confirm(category, accept) {
@@ -171,15 +170,6 @@ export function initAgentChat({ getMemory, setMemory, getReport, getHistory, get
     if (!session.reflection) return;
     session.reflection = { ...session.reflection, state: "skipped", feedback: null }; saveSession(session); render();
   });
-  $("reflection-save").addEventListener("click", () => {
-    try {
-      session = activeSession(session);
-      onSaveReflection(session.reflection, getReport());
-      session.reflection.saved = true; saveSession(session);
-      $("agent-status").textContent = "已保存这次反馈与报告，下次会读取；本次感受不会变成长期身体状态。";
-      onChange(); render();
-    } catch (error) { $("agent-status").textContent = error.message; }
-  });
   document.querySelectorAll("[data-agent-example]").forEach(button => button.addEventListener("click", () => {
     $("agent-input").value = button.dataset.agentExample; $("agent-input").focus();
   }));
@@ -190,6 +180,16 @@ export function initAgentChat({ getMemory, setMemory, getReport, getHistory, get
   setInterval(() => { if (!busy && session.expiresAt <= Date.now()) render(); }, 30000);
   render();
   return {
+    saveReviewFeedback() {
+      if (busy) throw new Error("回复正在处理中，请稍后再保存训练。");
+      session = activeSession(session);
+      const reflection = session.reflection;
+      if (!reflection || reflection.workoutId !== getReport()?.workoutId || reflection.state !== "answered" || reflection.saved) return;
+      onSaveReflection(reflection, getReport());
+      reflection.saved = true;
+      saveSession(session);
+      onChange(); render();
+    },
     beginReview(report) {
       session = activeSession(session);
       if (session.reflection?.workoutId === report?.workoutId) return;

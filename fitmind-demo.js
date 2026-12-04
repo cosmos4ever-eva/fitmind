@@ -1,4 +1,4 @@
-import { initAgentChat, readAgentSession } from "./fitmind-chat-ui.mjs?v=20261204-6";
+import { initAgentChat, readAgentSession } from "./fitmind-chat-ui.mjs?v=20261204-7";
 import { readableReport } from "./fitmind-readable-report.mjs";
 import { effectiveAgentMemory } from "./fitmind-agent.mjs";
 import { saveReflection, nextSessionBriefing } from "./fitmind-reflection.mjs";
@@ -606,9 +606,11 @@ reviewMoments.addEventListener("click", (event) => {
 
 confirmSessionButton.addEventListener("click", () => {
   if (!lastMotionReport || !lastAnalysis || lastDecision?.status !== "ready") return;
+  try { agentChat?.saveReviewFeedback(); }
+  catch (error) { memoryStatus.textContent = error.message; return; }
   const history = readLocalList(HISTORY_KEY);
   const saved = writeLocalList(HISTORY_KEY, saveConfirmedWorkout(history, lastMotionReport));
-  memoryStatus.textContent = saved ? "已保存完整动作报告；训练历史和下一次策略已更新。" : "浏览器阻止了本地保存，本次结果仍只在当前页面可见。";
+  memoryStatus.textContent = saved ? "已保存到当前浏览器，可在「更多功能 → 训练记录」查看。" : "浏览器阻止了本地保存，本次结果仍只在当前页面可见。";
   renderSessionPolicy();
   renderHistory();
   renderComparison(lastMotionReport);
