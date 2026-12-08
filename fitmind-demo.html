@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="fitmind-demo.css" />
   <link rel="stylesheet" href="fitmind-motion.css" />
-  <link rel="stylesheet" href="fitmind-workspace.css?v=20261205-8" />
+  <link rel="stylesheet" href="fitmind-workspace.css?v=20261208-advanced" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 </head>
 <body>
@@ -166,6 +166,8 @@
               <span class="panel-label">本次训练策略</span>
               <span id="policy-source" class="risk-badge risk-muted">DEFAULT POLICY</span>
             </div>
+            <details class="policy-advanced">
+              <summary>高级设置 <span>手动调整本次目标与提醒参数</span></summary>
             <form id="policy-editor">
               <div class="policy-grid">
                 <label>本次目标（次）<input id="policy-target" type="number" min="1" max="999" required></label>
@@ -177,6 +179,7 @@
               <p id="policy-edit-status" role="status"></p>
             </form>
             <p id="policy-rationale" class="policy-rationale"></p>
+            </details>
             <div class="next-session-briefing"><h3>这次开始前</h3><p id="next-session-briefing"></p>
               <form id="agent-form" class="feedback-form">
                 <label for="agent-input">训练偏好</label>

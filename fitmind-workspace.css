@@ -113,3 +113,5 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var
 .profile-reading h3{color:#f3f4ef;font-size:18px}.profile-reading p{font-size:16px;line-height:1.9;color:#ced6cf}
 #profile-scale{font-size:14px;color:var(--muted);line-height:1.8}
 @media(max-width:700px){.profile-layout{grid-template-columns:1fr;gap:8px}}
+
+.policy-advanced{margin-bottom:20px;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:#101318}.policy-advanced>summary{cursor:pointer;color:#dce3eb;font-size:15px}.policy-advanced>summary span{margin-left:12px;color:var(--muted);font-size:13px}.policy-advanced[open]>summary{margin-bottom:22px}.policy-advanced>summary:focus-visible{outline:2px solid var(--accent);outline-offset:5px}@media(max-width:600px){.policy-advanced>summary span{display:block;margin:6px 0 0 18px}}
